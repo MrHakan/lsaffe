@@ -1,7 +1,9 @@
 # DeckWatch
 
+[![Downloads](https://img.shields.io/github/downloads/MrHakan/lsaffe/total?style=for-the-badge&logo=github&label=downloads&color=f97316)](https://github.com/MrHakan/lsaffe/releases)
+[![Latest release](https://img.shields.io/github/v/release/MrHakan/lsaffe?style=for-the-badge&include_prereleases&label=release&color=1f2937)](https://github.com/MrHakan/lsaffe/releases/latest)
+
 [![CI](https://github.com/mrhakan/lsaffe/actions/workflows/ci.yml/badge.svg)](https://github.com/mrhakan/lsaffe/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/mrhakan/lsaffe?include_prereleases)](https://github.com/mrhakan/lsaffe/releases)
 ![minSdk](https://img.shields.io/badge/minSdk-26-blue)
 ![licence](https://img.shields.io/badge/licence-MIT-green)
 
