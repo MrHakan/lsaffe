@@ -389,6 +389,63 @@ class DueViewModelTest {
         return state
     }
 
+    @Test
+    fun `with nothing late the list opens on the first segment that has work`() = runTest {
+        maintenanceFake.instances.value = maintenanceFake.instances.value - "i-overdue"
+
+        viewModel().uiState.test {
+            val state = awaitUntil { it.hasVessel && it.counts.isNotEmpty() }
+
+            assertThat(state.segment).isEqualTo(DueSegment.THIS_WEEK)
+            assertThat(state.rows.map { it.instanceId }).containsExactly("i-week")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a job never recorded says so, and gives way to one that slipped`() = runTest {
+        val slipped = TestData.taskInstance(
+            id = "i-slipped",
+            equipmentId = LB,
+            taskKey = ANNUAL_TASK,
+            dueDate = today - 10,
+            windowCloses = today - 10,
+            status = TaskStatus.OVERDUE,
+        )
+        val history = slipped.copy(id = "i-history", status = TaskStatus.DONE, completedDate = today - 375)
+        maintenanceFake.instances.value += listOf(slipped, history).associateBy { it.id }
+
+        viewModel().uiState.test {
+            val state = awaitUntil { it.countOf(DueSegment.OVERDUE) == 2 }
+
+            // The extinguisher's date is older, but it is only the day it was installed.
+            assertThat(state.rows.map { it.instanceId }).containsExactly("i-slipped", "i-overdue").inOrder()
+            assertThat(state.rows.map { it.isUnrecorded }).containsExactly(false, true).inOrder()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `past its date but inside its window is days left, not days late`() = runTest {
+        maintenanceFake.instances.value = listOf(
+            TestData.taskInstance(
+                id = "i-window",
+                equipmentId = LB,
+                taskKey = ANNUAL_TASK,
+                dueDate = today - 30,
+                windowCloses = today + 60,
+                status = TaskStatus.DUE_SOON,
+            ),
+        ).associateBy { it.id }
+
+        viewModel().uiState.test {
+            val row = awaitUntil { it.rows.isNotEmpty() }.rows.single()
+
+            assertThat(row.daysLeftInWindow).isEqualTo(60)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     private companion object {
         const val VESSEL = "vessel-under-test"
         const val FE = "equipment-extinguisher"

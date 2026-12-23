@@ -18,6 +18,8 @@
     <string name="due_delta_late">%1$d gün gecikti</string>
     <string name="due_delta_today">bugün vadeli</string>
     <string name="due_delta_ahead">%1$d gün kaldı</string>
+    <string name="due_delta_window">%1$d gün kaldı</string>
+    <string name="due_no_record">Kayıt yok</string>
     <string name="due_deferred">Ertelendi</string>
 
     <!-- Row action sheet -->
@@ -101,6 +103,12 @@
     <string name="round_run_remark">Not</string>
     <string name="round_run_skip">Atla</string>
     <string name="round_run_finish">Turu bitir</string>
+    <string name="round_run_finish_early_title">Kontrol edilmeyen öğelerle bitirilsin mi?</string>
+    <plurals name="round_run_finish_early_body">
+        <item quantity="one">%1$d öğe kontrol edilmedi. Kayıtta derecesiz kalır.</item>
+        <item quantity="other">%1$d öğe kontrol edilmedi. Kayıtta derecesiz kalırlar.</item>
+    </plurals>
+    <string name="round_run_keep_checking">Kontrole devam et</string>
     <string name="round_run_all_checked">Bütün öğeler kontrol edildi. Kaydetmek için turu bitirin.</string>
     <string name="round_run_previous">Önceki</string>
     <string name="round_run_condition">Durum</string>
@@ -188,4 +196,45 @@
     <string name="insp_export_col_by">KİM</string>
     <string name="insp_export_total">Toplam</string>
     <string name="insp_export_empty">Listelenecek iş yok.</string>
+
+    <!-- Bugün -->
+    <string name="today_title">Bugün</string>
+    <plurals name="today_headline_late">
+        <item quantity="one">%1$d iş gecikti</item>
+        <item quantity="other">%1$d iş gecikti</item>
+    </plurals>
+    <string name="today_headline_clear">Geciken iş yok</string>
+    <plurals name="today_headline_week">
+        <item quantity="one">Yedi gün içinde %1$d iş daha var</item>
+        <item quantity="other">Yedi gün içinde %1$d iş daha var</item>
+    </plurals>
+    <plurals name="today_headline_unrecorded">
+        <item quantity="one">%1$d tanesinin hiç kaydı yok</item>
+        <item quantity="other">%1$d tanesinin hiç kaydı yok</item>
+    </plurals>
+    <string name="today_headline_week_none">Yedi gün içinde başka iş yok</string>
+    <string name="today_no_vessel">Geminizi ekleyin; bu sayfa her vardiya başında geminin neye ihtiyacı olduğunu söyler.</string>
+    <string name="today_create_vessel">Gemi ekle</string>
+    <string name="today_no_equipment">Kayıtta henüz ekipman yok. İlk ekipmanı bir güverteye yerleştirin, bakım takvimi kendiliğinden oluşur.</string>
+    <string name="today_open_vessel">Gemiyi aç</string>
+    <string name="today_start_round">Tur başlat</string>
+    <string name="today_continue_round">Tura devam et</string>
+    <string name="today_late">Geciken</string>
+    <string name="today_week">Önümüzdeki yedi gün</string>
+    <string name="today_next">Sıradaki iş</string>
+    <string name="today_deficiencies">Açık eksiklikler</string>
+    <string name="today_certificate">Sörvey</string>
+    <string name="today_certificate_name">Emniyet Teçhizatı Sertifikası</string>
+    <string name="today_certificate_expiry">Bitiş %1$s</string>
+    <string name="today_certificate_expired">Süresi doldu</string>
+    <plurals name="today_certificate_days">
+        <item quantity="one">%1$d gün kaldı</item>
+        <item quantity="other">%1$d gün kaldı</item>
+    </plurals>
+    <string name="today_see_all">Tümü (%1$d)</string>
+    <string name="today_profile_summary">Geminin yandan görünüşü, %1$d güverte, %2$d ekipman, %3$d tanesi ilgi istiyor</string>
+    <string name="today_profile_deck">%1$s, %2$d tanesi ilgi istiyor</string>
+
+    <!-- İşler sekmesinin sayfaları -->
+    <string name="work_tab_jobs">Vadeler</string>
 </resources>

@@ -16,7 +16,6 @@ import com.deckwatch.app.ui.AppViewModel
 import com.deckwatch.app.ui.DeckWatchApp
 import com.deckwatch.app.ui.DueRoute
 import com.deckwatch.app.ui.StartDestination
-import com.deckwatch.app.ui.VesselRoute
 import com.deckwatch.feature.settings.AppLocale
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -85,7 +84,7 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * The Due tab when the digest notification sent us here, otherwise the Vessel tab (§5).
+     * The Work tab when the digest notification sent us here, otherwise Today (§5).
      *
      * The nonce increments on every request so that a second tap on the notification — after the
      * officer has navigated elsewhere — is a new value and re-triggers the switch.
@@ -94,7 +93,7 @@ class MainActivity : ComponentActivity() {
         if (intent?.getStringExtra(Reminders.EXTRA_OPEN_TAB) == Reminders.TAB_DUE) {
             StartDestination(route = DueRoute, nonce = ++requestCount)
         } else {
-            StartDestination(route = VesselRoute, nonce = 0)
+            StartDestination()
         }
 
     private var requestCount = 0

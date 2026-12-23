@@ -43,11 +43,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
 import com.deckwatch.core.designsystem.components.ConditionChipRow
 import com.deckwatch.core.designsystem.components.ConfirmDialog
 import com.deckwatch.core.designsystem.components.DeckWatchTopBar
@@ -66,6 +66,8 @@ import com.deckwatch.feature.equipment.components.PhotoSection
 import com.deckwatch.feature.equipment.components.RegulationCardDialog
 import com.deckwatch.feature.equipment.components.RequirementsSection
 import com.deckwatch.feature.equipment.components.TaskListSection
+import com.deckwatch.feature.equipment.photo.PhotoStore
+import kotlinx.coroutines.launch
 
 /**
  * The complete equipment record on its own screen — the **full** stage of §7.4, one tap from the
@@ -89,7 +91,7 @@ fun EquipmentDetailScreen(
     equipmentId: String,
     onBack: () -> Unit = {},
     modifier: Modifier = Modifier,
-    onMoveToDeck: (String) -> Unit = {},
+    onMoveToDeck: ((String) -> Unit)? = null,
     onDeleted: (equipmentId: String, undo: suspend () -> Unit) -> Unit = { _, _ -> },
 ) {
     val viewModel: EquipmentSheetViewModel = hiltViewModel()
@@ -103,6 +105,8 @@ fun EquipmentDetailScreen(
     var menuOpen by remember { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
     var duplicating by remember { mutableStateOf(false) }
+    var moving by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     val deletedMessage = stringResource(R.string.equip_deleted)
     val undoLabel = stringResource(R.string.equip_condition_undo)
@@ -139,7 +143,9 @@ fun EquipmentDetailScreen(
                             text = { Text(stringResource(R.string.equip_move_deck)) },
                             onClick = {
                                 menuOpen = false
-                                state.equipment?.let { onMoveToDeck(it.id) }
+                                val id = state.equipment?.id
+                                // A host that owns a move flow runs it; otherwise the record asks.
+                                if (id != null && onMoveToDeck != null) onMoveToDeck(id) else moving = true
                             },
                             modifier = Modifier.heightIn(min = Dimens.TouchTargetMin),
                         )
@@ -253,13 +259,21 @@ fun EquipmentDetailScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(horizontal = Dimens.SpacingL),
             )
-            PhotoSection(equipment.photoUris)
+            PhotoSection(
+                photoUris = equipment.photoUris,
+                onRemove = { uri ->
+                    viewModel.removePhoto(uri)
+                    PhotoStore.delete(context, uri)
+                },
+            )
             RequirementsSection(cards = state.requirements, onOpen = { openCard = it })
             Column(modifier = Modifier.padding(bottom = Dimens.SpacingXl)) {}
         }
     }
 
     openCard?.let { card -> RegulationCardDialog(card = card, onDismiss = { openCard = null }) }
+
+    if (moving) MoveFlow(viewModel = viewModel, onFinished = { moving = false })
 
     if (duplicating) {
         DuplicateDialog(

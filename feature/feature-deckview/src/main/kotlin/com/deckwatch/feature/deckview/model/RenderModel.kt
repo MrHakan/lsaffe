@@ -30,6 +30,10 @@ data class MarkerNode(
         get() = statusFlag == StatusFlag.OUT_OF_SERVICE ||
             statusFlag == StatusFlag.CONDEMNED ||
             condition == ConditionGrade.OUT_OF_SERVICE
+
+    /** Late, or graded below Acceptable: the items the stack view gives colour and size to. */
+    val needsAttention: Boolean
+        get() = overdue || outOfService || condition == ConditionGrade.MONITOR || condition == ConditionGrade.DEFECTIVE
 }
 
 /** A spatial zone on a deck (§6.4) with the aggregate the low-zoom LOD draws (§7.2). */
@@ -112,6 +116,9 @@ object RenderModelAssembler {
 
     /**
      * @param today epoch-day used for the overdue test; `nextDueDate < today` is overdue (§11.1).
+     * @param lateEquipmentIds equipment with work past its tolerance window, as the due engine counts
+     *   it. When given it decides [MarkerNode.overdue] instead of the bare date, so a deck badge and the
+     *   work list agree: a weekly check one day past its date is inside its window and is not late.
      * @param typeNames `typeKey` → display name, for the marker's TalkBack announcement (§14).
      */
     @Suppress("LongParameterList") // One assembly point; every argument is a distinct data source.
@@ -123,6 +130,7 @@ object RenderModelAssembler {
         equipment: List<Equipment>,
         typeNames: Map<String, String>,
         today: Long,
+        lateEquipmentIds: Set<String>? = null,
     ): StackRenderModel {
         val placed = equipment.filter { it.deletedAt == null && it.parentId == null }
         val byDeck = placed.groupBy { it.deckId }
@@ -134,6 +142,7 @@ object RenderModelAssembler {
                 equipment = byDeck[deck.id].orEmpty(),
                 typeNames = typeNames,
                 today = today,
+                lateEquipmentIds = lateEquipmentIds,
             )
         }
         return StackRenderModel(
@@ -152,10 +161,11 @@ object RenderModelAssembler {
         equipment: List<Equipment>,
         typeNames: Map<String, String>,
         today: Long,
+        lateEquipmentIds: Set<String>?,
     ): DeckNode {
         val markers = equipment
             .sortedWith(compareBy({ it.posY }, { it.posX }, { it.id }))
-            .map { item -> markerNode(item, typeNames, today) }
+            .map { item -> markerNode(item, typeNames, today, lateEquipmentIds) }
         val byZone = markers.groupBy { it.zoneId }
         val zoneNodes = zones.sortedBy { it.sortOrder }.map { zone ->
             val inZone = byZone[zone.id].orEmpty()
@@ -188,7 +198,12 @@ object RenderModelAssembler {
         )
     }
 
-    private fun markerNode(item: Equipment, typeNames: Map<String, String>, today: Long): MarkerNode {
+    private fun markerNode(
+        item: Equipment,
+        typeNames: Map<String, String>,
+        today: Long,
+        lateEquipmentIds: Set<String>?,
+    ): MarkerNode {
         val due = item.nextDueDate
         return MarkerNode(
             equipmentId = item.id,
@@ -200,7 +215,7 @@ object RenderModelAssembler {
             position = Vec2(item.posX.coerceIn(0f, 1f), item.posY.coerceIn(0f, 1f)),
             zoneId = item.zoneId,
             nextDueDate = due,
-            overdue = due != null && due < today,
+            overdue = lateEquipmentIds?.contains(item.id) ?: (due != null && due < today),
         )
     }
 

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -30,6 +29,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.deckwatch.core.designsystem.components.DateField
 import com.deckwatch.core.designsystem.components.DeckWatchTopBar
+import com.deckwatch.core.designsystem.components.PrimaryButton
 import com.deckwatch.core.designsystem.components.SectionHeader
 import com.deckwatch.core.designsystem.theme.ConditionColors
 import com.deckwatch.core.designsystem.theme.DeckWatchTheme
@@ -288,7 +288,7 @@ internal fun VesselEditContent(
 @Composable
 private fun SaveBar(enabled: Boolean, onSave: () -> Unit) {
     Surface(tonalElevation = BAR_ELEVATION) {
-        Button(
+        PrimaryButton(
             onClick = onSave,
             enabled = enabled,
             modifier = Modifier

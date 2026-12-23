@@ -3,6 +3,7 @@ package com.deckwatch.feature.vessel.deck
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,10 +20,10 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -48,6 +49,7 @@ import com.deckwatch.core.designsystem.components.ConfirmDialog
 import com.deckwatch.core.designsystem.components.DeckWatchListRow
 import com.deckwatch.core.designsystem.components.DeckWatchTopBar
 import com.deckwatch.core.designsystem.components.EmptyState
+import com.deckwatch.core.designsystem.components.PrimaryFab
 import com.deckwatch.core.designsystem.components.SectionHeader
 import com.deckwatch.core.designsystem.theme.DeckWatchTheme
 import com.deckwatch.core.designsystem.theme.Dimens
@@ -167,15 +169,11 @@ internal fun DeckManagerContent(
         },
         floatingActionButton = {
             if (state.hasVessel && state.decks.isNotEmpty()) {
-                FloatingActionButton(
+                PrimaryFab(
+                    text = stringResource(R.string.deck_manager_add),
+                    icon = Icons.Filled.Add,
                     onClick = { chooserOpen = true },
-                    modifier = Modifier.size(Dimens.TouchTargetPrimary),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = stringResource(R.string.deck_manager_add),
-                    )
-                }
+                )
             }
         },
     ) { padding ->
@@ -266,7 +264,7 @@ private fun DeckList(
     onOpenZones: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(modifier = modifier.fillMaxSize()) {
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Dimens.FabClearance)) {
         state.decks.forEachIndexed { index, row ->
             item(key = row.id) {
                 DeckRowItem(
@@ -337,7 +335,7 @@ private fun DeckRowItem(
             DeckPlanOutline(
                 plan = row.deck.plan,
                 fill = tint.copy(alpha = PLAN_FILL_ALPHA),
-                stroke = tint,
+                stroke = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(width = PLAN_THUMB_W, height = PLAN_THUMB_H),
             )
         },

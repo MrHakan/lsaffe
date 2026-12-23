@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.SearchOff
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -32,8 +31,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -52,10 +49,13 @@ import com.deckwatch.core.designsystem.components.DateField
 import com.deckwatch.core.designsystem.components.DeckWatchListRow
 import com.deckwatch.core.designsystem.components.DeckWatchTopBar
 import com.deckwatch.core.designsystem.components.EmptyState
+import com.deckwatch.core.designsystem.components.PageTabs
+import com.deckwatch.core.designsystem.components.PrimaryButton
 import com.deckwatch.core.designsystem.components.SearchField
 import com.deckwatch.core.designsystem.components.SectionHeader
 import com.deckwatch.core.designsystem.components.StatusChip
 import com.deckwatch.core.designsystem.components.SymbolTile
+import com.deckwatch.core.designsystem.components.dueColor
 import com.deckwatch.core.designsystem.theme.ConditionColors
 import com.deckwatch.core.designsystem.theme.Dimens
 import com.deckwatch.core.designsystem.theme.tagTextStyle
@@ -191,20 +191,11 @@ private fun CatalogueStep(
                 .padding(horizontal = Dimens.SpacingL, vertical = Dimens.SpacingS)
                 .focusRequester(focus),
         )
-        TabRow(selectedTabIndex = if (state.tab == CatalogueTab.BY_CATEGORY) 0 else 1) {
-            Tab(
-                selected = state.tab == CatalogueTab.BY_CATEGORY,
-                onClick = { onTab(CatalogueTab.BY_CATEGORY) },
-                text = { Text(stringResource(R.string.add_tab_category)) },
-                modifier = Modifier.heightIn(min = Dimens.TouchTargetMin),
-            )
-            Tab(
-                selected = state.tab == CatalogueTab.RECENT,
-                onClick = { onTab(CatalogueTab.RECENT) },
-                text = { Text(stringResource(R.string.add_tab_recent)) },
-                modifier = Modifier.heightIn(min = Dimens.TouchTargetMin),
-            )
-        }
+        PageTabs(
+            labels = listOf(stringResource(R.string.add_tab_category), stringResource(R.string.add_tab_recent)),
+            selectedIndex = CATALOGUE_TABS.indexOf(state.tab),
+            onSelect = { onTab(CATALOGUE_TABS[it]) },
+        )
 
         if (state.tab == CatalogueTab.RECENT) {
             if (state.recent.isEmpty()) {
@@ -476,7 +467,7 @@ private fun FormField(
  * §7.5.4 — the live per-field consequence, as status chips.
  *
  * An `affectsTasks` value names the tasks it adds; a `DATE` value shows the due date that follows if
- * it is the last performance of the task it names ([AttributeTaskLink]). A date the model cannot
+ * it is the last performance of the task it names ([RecordedCompletions][com.deckwatch.core.common.due.RecordedCompletions]). A date the model cannot
  * link to a task shows nothing rather than a guessed interval (§8.5).
  */
 @Composable
@@ -549,7 +540,7 @@ private fun DuePreviewLines(state: AddEquipmentUiState) {
 private fun SaveBar(state: AddEquipmentUiState, onCreate: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth()) {
         HorizontalDivider()
-        Button(
+        PrimaryButton(
             onClick = onCreate,
             enabled = state.canSave && !state.saving,
             modifier = Modifier
@@ -567,3 +558,5 @@ private fun SaveBar(state: AddEquipmentUiState, onCreate: () -> Unit) {
         }
     }
 }
+
+private val CATALOGUE_TABS = listOf(CatalogueTab.BY_CATEGORY, CatalogueTab.RECENT)

@@ -12,7 +12,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * The tab chrome's own state: whether the officer has dismissed the repeating disclaimer strip.
+ * The tab chrome's own state: whether the disclaimer still has to be accepted, and whether the officer
+ * has dismissed the strip that repeats it.
  *
  * It starts hidden and appears once the stored preference says it should, so a device that has it
  * dismissed never flashes the strip on the way in.
@@ -24,6 +25,19 @@ class NotesChromeViewModel @Inject constructor(
 
     val footerVisible: StateFlow<Boolean> = preferences.userPreferences
         .map { !it.notesFooterDismissed }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = false,
+        )
+
+    /**
+     * True only while the §17.6 disclaimer has never been accepted on this phone. Onboarding records
+     * the acceptance, so in practice this is false; the tab used to keep its own forgetful flag and
+     * asked again every time the app was started.
+     */
+    val disclaimerPending: StateFlow<Boolean> = preferences.userPreferences
+        .map { !it.disclaimerAccepted }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),

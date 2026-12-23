@@ -18,13 +18,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Sailing
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +42,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.deckwatch.core.designsystem.components.DeckWatchTopBar
 import com.deckwatch.core.designsystem.components.EmptyState
+import com.deckwatch.core.designsystem.components.PageTabs
+import com.deckwatch.core.designsystem.components.PrimaryButton
 import com.deckwatch.core.designsystem.theme.ConditionColors
 import com.deckwatch.core.designsystem.theme.Dimens
 import com.deckwatch.feature.equipment.AddEquipmentSheet
@@ -142,16 +141,11 @@ fun SchematicScreen(
                 )
 
                 if (panels.size > 1) {
-                    ScrollableTabRow(selectedTabIndex = selectedPanel.coerceIn(0, panels.lastIndex)) {
-                        panels.forEachIndexed { index, entry ->
-                            Tab(
-                                selected = index == selectedPanel,
-                                onClick = { selectedPanel = index },
-                                modifier = Modifier.heightIn(min = Dimens.TouchTargetPrimary),
-                                text = { Text(panelLabel(entry)) },
-                            )
-                        }
-                    }
+                    PageTabs(
+                        labels = panels.map { panelLabel(it) },
+                        selectedIndex = selectedPanel.coerceIn(0, panels.lastIndex),
+                        onSelect = { selectedPanel = it },
+                    )
                 }
 
                 val completion = state.completionDraft
@@ -277,7 +271,7 @@ private fun PrimaryAction(
     }
     if (label == null) return
     Box(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(Dimens.SpacingL)) {
-        Button(
+        PrimaryButton(
             onClick = action,
             modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.TouchTargetPrimary),
         ) {

@@ -5,12 +5,10 @@
       resources: everything inside the UI comes from the Compose palette in core-designsystem, and
       duplicating that ramp here would give it a second place to drift.
 
-      Navy 800 (#1C2536) is the structural colour of §14; the amber (#FFB000) is the one accent.
+      The ground is the chart's ink (#0B1F2E), so the splash is a night sky over the icon's own sea.
     -->
-    <color name="ic_launcher_background">#1C2536</color>
-    <color name="deckwatch_navy">#1C2536</color>
-    <color name="deckwatch_amber">#FFB000</color>
+    <color name="ic_launcher_background">#0B1F2E</color>
 
-    <!-- Slate 50: the Day theme's ground, so a window background never flashes a different white. -->
-    <color name="deckwatch_window_background">#F4F5F7</color>
+    <!-- Chart paper: the Day theme's ground, so a window background never flashes a different white. -->
+    <color name="deckwatch_window_background">#F1F6F9</color>
 </resources>

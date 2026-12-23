@@ -29,7 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.deckwatch.core.designsystem.components.ConditionLabels
 import com.deckwatch.core.designsystem.components.DateFieldLabels
 import com.deckwatch.core.designsystem.theme.Dimens
-import com.deckwatch.core.designsystem.theme.tagTextStyle
+import com.deckwatch.core.designsystem.theme.contentColorOn
 import com.deckwatch.core.model.ConditionGrade
 import com.deckwatch.core.model.DeficiencyStatus
 import com.deckwatch.core.model.EquipmentGroup
@@ -130,6 +130,18 @@ fun deltaLabel(dayDelta: Long): String = when {
     else -> stringResource(R.string.due_delta_ahead, dayDelta)
 }
 
+/** What one job says about its date: how late, how soon, or that there is nothing on file. */
+@Composable
+@ReadOnlyComposable
+internal fun urgencyLabel(row: DueRow): String {
+    val daysLeft = row.daysLeftInWindow
+    return when {
+        row.isUnrecorded -> stringResource(R.string.due_no_record)
+        daysLeft != null -> stringResource(R.string.due_delta_window, daysLeft)
+        else -> deltaLabel(row.dayDelta)
+    }
+}
+
 /** The module's words for the shared five-grade control — DESIGN_OVERHAUL rule 5. */
 @Composable
 @ReadOnlyComposable
@@ -151,19 +163,6 @@ fun dateFieldLabels(): DateFieldLabels = DateFieldLabels(
     confirm = stringResource(R.string.insp_date_ok),
     cancel = stringResource(R.string.insp_action_cancel),
 )
-
-/** The ship's own identifier, in the monospace that disambiguates 0/O and 1/l/I — §14. */
-@Composable
-fun TagText(tag: String, modifier: Modifier = Modifier) {
-    Text(
-        text = tag,
-        style = tagTextStyle(),
-        color = MaterialTheme.colorScheme.onSurface,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier,
-    )
-}
 
 /**
  * One dimension of the Due tab's filter sheet — §12. Selecting a value narrows the list; the "All"
@@ -235,7 +234,7 @@ fun SwipeActionBackground(
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
-            color = Color.White,
+            color = contentColorOn(color),
         )
     }
 }

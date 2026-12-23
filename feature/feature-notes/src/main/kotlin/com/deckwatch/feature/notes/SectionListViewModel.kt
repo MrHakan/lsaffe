@@ -6,13 +6,13 @@ import com.deckwatch.core.common.repository.ReferenceRepository
 import com.deckwatch.core.model.RegulationCard
 import com.deckwatch.core.model.RegulationSection
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import javax.inject.Inject
 
 /** One block of cards under a heading. [flag] is null for every section except FLAG. */
 data class SectionCardGroup(
@@ -32,9 +32,11 @@ data class SectionListUiState(
     val typeNames: Map<String, String> = emptyMap(),
     /** The in-section filter typed into the sticky search field — DESIGN_OVERHAUL rule 9. */
     val query: String = "",
+    /** True until the first read lands, so the screen can wait instead of claiming to be empty. */
+    val loading: Boolean = false,
 ) {
     val cardCount: Int get() = groups.sumOf { it.cards.size }
-    val isEmpty: Boolean get() = cardCount == 0
+    val isEmpty: Boolean get() = !loading && cardCount == 0
     val isFiltering: Boolean get() = query.isNotBlank()
 
     /** Empty because the filter excluded everything, rather than because the section is bare. */
@@ -79,7 +81,7 @@ class SectionListViewModel @Inject constructor(
         favourites,
     ) { cards, types, current, currentFavourites ->
         val currentSection = current.section
-        val inSection = cards.filter { it.section == currentSection }
+        val inSection = cards.filter { it.section == currentSection && !it.isPublication }
         SectionListUiState(
             section = currentSection,
             groups = groupCards(matching(inSection, current.query), currentSection, current.flag),
@@ -96,11 +98,12 @@ class SectionListViewModel @Inject constructor(
             favourites = currentFavourites,
             typeNames = types.associate { it.typeKey to it.nameEn },
             query = current.query,
+            loading = currentSection == null,
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(SubscriptionTimeoutMillis),
-        initialValue = SectionListUiState(),
+        initialValue = SectionListUiState(loading = true),
     )
 
     /** Point the screen at a section. Changing section resets the FLAG sub-list selection. */

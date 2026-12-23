@@ -82,7 +82,7 @@ internal const val DEFAULT_NOTIFICATION_HOUR = 8
 internal const val DEFAULT_NOTIFICATION_MINUTE = 0
 internal const val DEFAULT_ISO_ANGLE_DEG = 30f
 internal const val DEFAULT_FIRST_DAY_OF_WEEK = 1
-internal const val DEFAULT_TAG_NUMBER_FORMAT = "{PREFIX}-{DECK}-{NNN}"
+internal const val DEFAULT_TAG_NUMBER_FORMAT = "{PREFIX}-{DECK}-{NN}"
 
 /** The isometric angle is clamped to this range: past 35° the deck stack stops reading — §7.2. */
 val ISO_ANGLE_RANGE: ClosedFloatingPointRange<Float> = 0f..35f

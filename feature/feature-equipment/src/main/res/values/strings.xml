@@ -170,11 +170,11 @@
     <string name="detail_more_actions">More actions</string>
 
     <!-- ============================================================ regulation card labels (§8.2) -->
-    <string name="reg_label_what">WHAT</string>
-    <string name="reg_label_how_often">HOW OFTEN</string>
-    <string name="reg_label_by_whom">BY WHOM</string>
-    <string name="reg_label_evidence">EVIDENCE</string>
-    <string name="reg_label_flag_notes">FLAG NOTES</string>
+    <string name="reg_label_what">What</string>
+    <string name="reg_label_how_often">How often</string>
+    <string name="reg_label_by_whom">By whom</string>
+    <string name="reg_label_evidence">Evidence</string>
+    <string name="reg_label_flag_notes">Flag notes</string>
     <string name="reg_label_applies_to">Applies to</string>
     <string name="reg_label_verify">Verify against the current instrument</string>
     <string name="reg_label_captured">Captured</string>

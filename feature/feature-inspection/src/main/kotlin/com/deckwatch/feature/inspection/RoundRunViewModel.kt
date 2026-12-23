@@ -12,6 +12,7 @@ import com.deckwatch.core.model.Equipment
 import com.deckwatch.core.model.Round
 import com.deckwatch.core.model.RoundItem
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +24,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /** One line of the round being walked — §6.7. */
 data class RoundRunItem(
@@ -123,7 +123,8 @@ class RoundRunViewModel(
         val equipmentById = equipment.associateBy { it.id }
         val decksById = decks.associateBy { it.id }
         RoundRunUiState(
-            loading = false,
+            // The items arrive a moment after the id; until both are here there is no round to be empty.
+            loading = round == null || (items.isEmpty() && round.itemCount > 0),
             roundId = roundId,
             title = round?.title.orEmpty(),
             performedBy = round?.performedBy.orEmpty(),

@@ -12,7 +12,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.deckwatch.feature.deckview.model.StackRenderModel
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -33,6 +32,7 @@ internal fun DeckSemanticsOverlay(
     model: StackRenderModel,
     transform: DeckTransformState,
     deckMode: Boolean,
+    activeDeckId: String?,
     deckNodes: List<DeckSemanticNode>,
     markerNodes: List<DeckSemanticNode>,
     modifier: Modifier = Modifier,
@@ -62,19 +62,12 @@ internal fun DeckSemanticsOverlay(
         val width = constraints.maxWidth
         val height = constraints.maxHeight
         layout(width, height) {
-            val planFraction = if (deckMode) {
-                DeckRenderDefaults.DECK_PLAN_FRACTION
-            } else {
-                DeckRenderDefaults.STACK_PLAN_FRACTION
-            }
+            val viewport = Size(width.toFloat(), height.toFloat())
+            val metrics = DeckRenderDefaults.metrics(viewport, density, deckMode, model, activeDeckId, transform.angleDeg)
             val stackLayout = StackLayout.of(
-                viewport = Size(width.toFloat(), height.toFloat()),
-                planSizePx = min(width, height) * planFraction,
-                deckHeightPx = if (deckMode) {
-                    0f
-                } else {
-                    with(density) { DeckRenderDefaults.DeckHeight.toPx() }
-                },
+                viewport = viewport,
+                planSizePx = metrics.planSizePx,
+                deckHeightPx = metrics.deckHeightPx,
                 deckCount = if (deckMode) 1 else model.decks.size,
                 angleDeg = transform.angleDeg,
                 zoom = transform.zoom,

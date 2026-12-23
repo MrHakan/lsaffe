@@ -6,13 +6,13 @@ import com.deckwatch.core.common.Dates
 import com.deckwatch.core.common.repository.ReferenceRepository
 import com.deckwatch.core.model.UserNote
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.UUID
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.util.UUID
-import javax.inject.Inject
 
 /** One folder of the user's notes. [name] is blank for the unfiled group, which sorts first. */
 data class NoteFolder(
@@ -26,9 +26,11 @@ data class MyNotesUiState(
     val folders: List<NoteFolder> = emptyList(),
     /** regulation refKey -> citation, for the "attached to" chip on a note — §8.1. */
     val citations: Map<String, String> = emptyMap(),
+    /** True until the first read lands, so the screen can wait instead of claiming to be empty. */
+    val loading: Boolean = false,
 ) {
     val noteCount: Int get() = folders.sumOf { it.notes.size }
-    val isEmpty: Boolean get() = noteCount == 0
+    val isEmpty: Boolean get() = !loading && noteCount == 0
 
     fun citationFor(note: UserNote): String? = note.regulationRefKey?.let { citations[it] ?: it }
 
@@ -56,7 +58,7 @@ class MyNotesViewModel @Inject constructor(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(SubscriptionTimeoutMillis),
-        initialValue = MyNotesUiState(),
+        initialValue = MyNotesUiState(loading = true),
     )
 
     fun createNote(

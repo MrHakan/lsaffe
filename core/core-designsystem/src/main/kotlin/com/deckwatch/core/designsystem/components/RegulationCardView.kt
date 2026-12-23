@@ -1,5 +1,6 @@
 package com.deckwatch.core.designsystem.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,11 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -28,12 +29,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.deckwatch.core.designsystem.theme.ConditionColors
 import com.deckwatch.core.designsystem.theme.Dimens
+import com.deckwatch.core.designsystem.theme.sectionTextStyle
 import com.deckwatch.core.designsystem.theme.tagTextStyle
 import com.deckwatch.core.model.RegulationCard
 import com.deckwatch.core.model.VerificationStatus
@@ -58,6 +57,7 @@ fun RegulationCardView(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(Dimens.CardCorner),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(Dimens.Hairline, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.padding(Dimens.SpacingL)) {
             Row(
@@ -80,12 +80,15 @@ fun RegulationCardView(
                 )
             }
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = Dimens.SpacingM))
-
-            QuadrantRow(label = labels.what, value = card.what)
-            QuadrantRow(label = labels.howOften, value = card.howOften, chip = true, chipColor = intervalColor(card.howOften))
-            QuadrantRow(label = labels.byWhom, value = card.byWhom, chip = true, chipColor = MaterialTheme.colorScheme.secondaryContainer)
-            QuadrantRow(label = labels.evidence, value = card.evidence)
+            IntervalPanel(
+                howOftenLabel = labels.howOften,
+                howOften = card.howOften,
+                byWhomLabel = labels.byWhom,
+                byWhom = card.byWhom,
+                modifier = Modifier.padding(top = Dimens.SpacingM),
+            )
+            LabelledText(label = labels.what, value = card.what)
+            LabelledText(label = labels.evidence, value = card.evidence)
 
             if (card.detailBullets.isNotEmpty()) {
                 HorizontalDivider(modifier = Modifier.padding(vertical = Dimens.SpacingM))
@@ -150,14 +153,17 @@ fun RegulationCardView(
                         }
                     }
                 }
-                if (card.revisionNote.isNotEmpty()) {
-                    Text(
-                        text = "${labels.revisionPrefix}: ${card.revisionNote}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = Dimens.SpacingXs),
-                    )
-                }
+            }
+
+            // Outside the flag block: the capture note belongs to every card, and nested in there it
+            // only ever showed on the ones that happen to carry a flag overlay.
+            if (card.revisionNote.isNotEmpty()) {
+                Text(
+                    text = "${labels.revisionPrefix}: ${card.revisionNote}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = Dimens.SpacingS),
+                )
             }
 
             if (appliesToNames.isNotEmpty()) {
@@ -179,12 +185,12 @@ private fun CitationBadge(citation: String, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(Dimens.ChipCorner),
-        color = MaterialTheme.colorScheme.primaryContainer,
+        color = MaterialTheme.colorScheme.secondaryContainer,
     ) {
         Text(
             text = citation,
             style = tagTextStyle(),
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.padding(horizontal = Dimens.SpacingS, vertical = Dimens.SpacingXs),
         )
     }
@@ -192,69 +198,87 @@ private fun CitationBadge(citation: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun VerificationStrip(text: String, modifier: Modifier = Modifier) {
+    // Buff under dark ink. This strip is the one that tells an officer not to rely on the card, and
+    // it used to be amber on pale amber — about 2:1, the least readable words on the screen.
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(Dimens.ChipCorner))
-            .background(ConditionColors.Monitor.copy(alpha = 0.18f))
-            .padding(horizontal = Dimens.SpacingS, vertical = Dimens.SpacingXs),
+            .background(MaterialTheme.colorScheme.tertiaryContainer)
+            .padding(horizontal = Dimens.SpacingM, vertical = Dimens.SpacingS),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingS),
     ) {
+        Icon(
+            imageVector = Icons.Filled.WarningAmber,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onTertiaryContainer,
+        )
         Text(
             text = text,
             style = MaterialTheme.typography.labelMedium,
-            color = ConditionColors.Monitor,
+            color = MaterialTheme.colorScheme.onTertiaryContainer,
         )
     }
 }
 
+/**
+ * *How often* and *by whom*, side by side and set large. They are what the card is opened for — the
+ * other half of the quadrant is read once and remembered — so they are the two things legible at
+ * arm's length.
+ *
+ * No colour coding by cadence: weekly used to be green and annual amber, which are the Good and
+ * Monitor grades, so a card about a weekly check looked like a card reporting a good one.
+ */
 @Composable
-private fun QuadrantRow(
-    label: String,
-    value: String,
+private fun IntervalPanel(
+    howOftenLabel: String,
+    howOften: String,
+    byWhomLabel: String,
+    byWhom: String,
     modifier: Modifier = Modifier,
-    chip: Boolean = false,
-    chipColor: Color = Color.Unspecified,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = Dimens.SpacingXs),
-        verticalAlignment = Alignment.CenterVertically,
+            .clip(RoundedCornerShape(Dimens.ChipCorner))
+            .background(MaterialTheme.colorScheme.secondaryContainer)
+            .padding(Dimens.SpacingM),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingL),
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(QuadrantLabelWidth),
-        )
-        if (chip) {
-            Surface(
-                shape = RoundedCornerShape(Dimens.ChipCorner),
-                color = if (chipColor == Color.Unspecified) MaterialTheme.colorScheme.surfaceVariant else chipColor,
-            ) {
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(horizontal = Dimens.SpacingS, vertical = Dimens.SpacingXs),
-                )
-            }
-        } else {
-            Text(text = value, style = MaterialTheme.typography.bodyMedium)
-        }
+        IntervalCell(label = howOftenLabel, value = howOften, modifier = Modifier.weight(1f))
+        IntervalCell(label = byWhomLabel, value = byWhom, modifier = Modifier.weight(1f))
     }
 }
 
-private val QuadrantLabelWidth = 92.dp
-
-/** Interval chips are colour-coded by urgency of cadence — §8.2. */
 @Composable
-private fun intervalColor(howOften: String): Color {
-    val normalized = howOften.lowercase()
-    return when {
-        "week" in normalized -> ConditionColors.Good.copy(alpha = 0.2f)
-        "month" in normalized && "12" !in normalized -> ConditionColors.Acceptable.copy(alpha = 0.25f)
-        "annual" in normalized || "year" in normalized || "12 month" in normalized -> ConditionColors.Monitor.copy(alpha = 0.25f)
-        else -> MaterialTheme.colorScheme.surfaceVariant
+private fun IntervalCell(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = value,
+            // Large for "Weekly"; a sentence set that size is a wall.
+            style = if (value.length <= SHORT_ANSWER) sectionTextStyle() else MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+    }
+}
+
+private const val SHORT_ANSWER = 28
+
+@Composable
+private fun LabelledText(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth().padding(top = Dimens.SpacingM)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(text = value, style = MaterialTheme.typography.bodyMedium)
     }
 }

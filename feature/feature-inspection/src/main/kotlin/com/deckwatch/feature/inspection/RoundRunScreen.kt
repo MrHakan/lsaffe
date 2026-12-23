@@ -12,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -30,15 +29,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.deckwatch.core.designsystem.components.ConditionChipRow
+import com.deckwatch.core.designsystem.components.ConfirmDialog
 import com.deckwatch.core.designsystem.components.DeckWatchTopBar
 import com.deckwatch.core.designsystem.components.EmptyState
+import com.deckwatch.core.designsystem.components.PrimaryButton
+import com.deckwatch.core.designsystem.components.SecondaryButton
 import com.deckwatch.core.designsystem.components.StatusChip
 import com.deckwatch.core.designsystem.components.SymbolTile
+import com.deckwatch.core.designsystem.components.TagPlate
 import com.deckwatch.core.designsystem.theme.ConditionColors
 import com.deckwatch.core.designsystem.theme.Dimens
 import com.deckwatch.core.model.ConditionGrade
@@ -63,7 +67,17 @@ fun RoundRunScreen(
     LaunchedEffect(roundId) { viewModel.bind(roundId) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    var index by rememberSaveable(roundId) { mutableIntStateOf(0) }
+    // Unset until the items arrive, then the first one still to be checked: an officer coming back to a
+    // round left at nine of twenty-four wants the tenth, not the first.
+    var index by rememberSaveable(roundId) { mutableIntStateOf(UNSET) }
+    LaunchedEffect(roundId, state.loading) {
+        if (index == UNSET && !state.loading) index = state.items.indexOfFirst { !it.checked }.coerceAtLeast(0)
+    }
+    var confirmingFinish by rememberSaveable { mutableStateOf(false) }
+    val finish = {
+        viewModel.finish()
+        onBack()
+    }
     val safeIndex = index.coerceIn(0, (state.items.size - 1).coerceAtLeast(0))
     val current = state.items.getOrNull(safeIndex)
 
@@ -82,10 +96,7 @@ fun RoundRunScreen(
                 FinishRoundBar(
                     allChecked = state.allChecked,
                     finished = state.finished,
-                    onFinish = {
-                        viewModel.finish()
-                        onBack()
-                    },
+                    onFinish = { if (state.allChecked) finish() else confirmingFinish = true },
                 )
             }
         },
@@ -95,8 +106,10 @@ fun RoundRunScreen(
                 progress = {
                     if (state.itemCount > 0) state.doneCount.toFloat() / state.itemCount else 0f
                 },
+                drawStopIndicator = {},
                 modifier = Modifier.fillMaxWidth(),
             )
+            if (state.loading) return@Column
             if (current == null) {
                 EmptyState(
                     icon = Icons.Filled.Checklist,
@@ -122,6 +135,31 @@ fun RoundRunScreen(
             )
         }
     }
+
+    if (confirmingFinish) {
+        FinishEarlyDialog(
+            remaining = state.itemCount - state.doneCount,
+            onConfirm = {
+                confirmingFinish = false
+                finish()
+            },
+            onDismiss = { confirmingFinish = false },
+        )
+    }
+}
+
+/** A round closed early is a legitimate record — skipped items stay ungraded — but not an accident. */
+@Composable
+private fun FinishEarlyDialog(remaining: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    ConfirmDialog(
+        title = stringResource(R.string.round_run_finish_early_title),
+        body = pluralStringResource(R.plurals.round_run_finish_early_body, remaining, remaining),
+        confirmLabel = stringResource(R.string.round_run_finish),
+        cancelLabel = stringResource(R.string.round_run_keep_checking),
+        destructive = false,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+    )
 }
 
 @Composable
@@ -166,9 +204,9 @@ private fun RoundItemPane(
         ) {
             SymbolTile(symbolKey = item.symbolKey, size = RunSymbolSize)
             Column(modifier = Modifier.weight(1f)) {
-                TagText(tag = item.tag)
+                TagPlate(tag = item.tag)
                 item.name?.takeIf { it.isNotBlank() }?.let {
-                    Text(text = it, style = MaterialTheme.typography.bodyMedium)
+                    Text(text = it, style = MaterialTheme.typography.titleMedium)
                 }
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingS),
@@ -260,14 +298,15 @@ private fun FinishRoundBar(allChecked: Boolean, finished: Boolean, onFinish: () 
                     modifier = Modifier.padding(bottom = Dimens.SpacingS),
                 )
             }
-            Button(
-                onClick = onFinish,
-                enabled = !finished,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = Dimens.TouchTargetPrimary),
-            ) {
-                Text(stringResource(R.string.round_run_finish))
+            // The accent goes to whatever is next: grading while items remain, finishing once none do.
+            if (allChecked) {
+                PrimaryButton(onClick = onFinish, enabled = !finished, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.round_run_finish))
+                }
+            } else {
+                SecondaryButton(onClick = onFinish, enabled = !finished, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.round_run_finish))
+                }
             }
         }
     }
@@ -281,6 +320,7 @@ private fun nextUnchecked(state: RoundRunUiState, from: Int): Int {
     return wrapped ?: from
 }
 
-private val RunSymbolSize = 48.dp
+private const val UNSET = -1
+private val RunSymbolSize = 64.dp
 private val BarElevation = 3.dp
 private const val REMARK_DEBOUNCE_MS = 400L

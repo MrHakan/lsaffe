@@ -86,7 +86,7 @@
     <string name="report_scope_full">Full vessel backup</string>
     <string name="report_scope_full_desc">Everything, and the only scope that can be imported back.</string>
     <string name="report_scope_due">Due list</string>
-    <string name="report_scope_due_desc">The Due tab\'s current filter as a printable table.</string>
+    <string name="report_scope_due_desc">The job list as you have it filtered on the Work tab, as a printable table.</string>
     <string name="report_scope_round">Inspection round report</string>
     <string name="report_scope_round_desc">One round: items, conditions, remarks, photos, signature block.</string>
     <string name="report_scope_deficiency">Deficiency report</string>

@@ -1,12 +1,14 @@
 package com.deckwatch.core.designsystem.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,15 +41,25 @@ fun EmptyState(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(64.dp),
-        )
+        Box(
+            modifier = Modifier
+                .size(PlateSize)
+                .background(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = RoundedCornerShape(Dimens.CardCorner),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.size(IconSize),
+            )
+        }
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = Dimens.SpacingL),
         )
@@ -56,14 +68,14 @@ fun EmptyState(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = Dimens.SpacingS),
+            modifier = Modifier
+                .widthIn(max = BodyMaxWidth)
+                .padding(top = Dimens.SpacingS),
         )
         if (actionLabel != null && onAction != null) {
-            Button(
+            PrimaryButton(
                 onClick = onAction,
-                modifier = Modifier
-                    .padding(top = Dimens.SpacingXl)
-                    .heightIn(min = Dimens.TouchTargetPrimary),
+                modifier = Modifier.padding(top = Dimens.SpacingXl),
             ) {
                 Text(actionLabel)
             }
@@ -71,3 +83,9 @@ fun EmptyState(
         extraContent()
     }
 }
+
+private val PlateSize = 72.dp
+private val IconSize = 36.dp
+
+/** About sixty characters, so the sentence stays readable on a tablet. */
+private val BodyMaxWidth = 420.dp

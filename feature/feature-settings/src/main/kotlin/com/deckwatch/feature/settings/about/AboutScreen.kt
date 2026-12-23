@@ -6,7 +6,6 @@ import android.net.Uri
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -14,9 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -27,8 +24,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import com.deckwatch.core.designsystem.components.DeckWatchTopBar
+import com.deckwatch.core.designsystem.components.SecondaryButton
 import com.deckwatch.core.designsystem.components.SectionHeader
 import com.deckwatch.core.designsystem.theme.Dimens
 import com.deckwatch.feature.settings.R
@@ -103,8 +100,7 @@ fun AboutScreen(
             Column(modifier = Modifier.padding(Dimens.SpacingL)) {
                 Text(
                     text = stringResource(R.string.app_name_about),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.displaySmall,
                 )
                 if (versionName.isNotBlank()) {
                     Text(
@@ -155,6 +151,7 @@ fun AboutScreen(
 
             SectionHeader(stringResource(R.string.about_section_licence))
             Paragraph(stringResource(R.string.about_licence_body))
+            Paragraph(stringResource(R.string.about_licence_fonts))
         }
     }
 }
@@ -180,18 +177,13 @@ private fun Bullet(text: String) {
 
 @Composable
 private fun ExternalLinkButton(label: String, onClick: () -> Unit) {
-    OutlinedButton(
+    SecondaryButton(
         onClick = onClick,
+        icon = Icons.AutoMirrored.Filled.OpenInNew,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = Dimens.SpacingL, vertical = Dimens.SpacingXs)
-            .heightIn(min = Dimens.TouchTargetPrimary),
+            .padding(horizontal = Dimens.SpacingL, vertical = Dimens.SpacingXs),
     ) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-            contentDescription = null,
-            modifier = Modifier.padding(end = Dimens.SpacingS),
-        )
         Text(text = label)
     }
 }

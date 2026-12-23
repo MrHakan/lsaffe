@@ -1,9 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="tab_today">Bugün</string>
     <string name="tab_notes">Notlar</string>
     <string name="tab_vessel">Gemi</string>
-    <string name="tab_due">Vadesi</string>
-    <string name="tab_more">Daha Fazla</string>
+    <string name="tab_work">İşler</string>
+    <string name="tab_more">Diğer</string>
+
+    <!-- Theme switch — §14 -->
+    <string name="theme_switch">Temayı değiştir</string>
+    <string name="theme_current">Kullanımda</string>
+    <string name="theme_day">Gündüz</string>
+    <string name="theme_night">Gece</string>
+    <string name="theme_bridge">Köprüüstü (kırmızı, gece vardiyası)</string>
 
     <string name="export_failed">Rapor oluşturulamadı</string>
 

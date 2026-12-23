@@ -3,7 +3,6 @@ package com.deckwatch.feature.vessel.selector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -11,8 +10,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -28,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -40,8 +41,8 @@ import com.deckwatch.core.model.Vessel
 import com.deckwatch.feature.vessel.R
 
 /**
- * The persistent vessel selector of §5: the active vessel's name plus a switcher, compact enough
- * to sit in a top app bar.
+ * The persistent vessel selector of §5: the active vessel's name plus a switcher. It *is* the title
+ * of every tab that is about one ship, set at title size, so the ship is never the small print.
  *
  * Stateless by design — pass [vessels], [active] and [onSelect] and it renders anywhere, including
  * a preview or a UI test with no DI graph. [VesselSelector] is the convenience that wires it to
@@ -72,27 +73,24 @@ fun VesselSelectorBar(
                     onClickLabel = switchLabel,
                     onClick = { expanded = true },
                 )
-                .padding(horizontal = Dimens.SpacingS),
+                .padding(end = Dimens.SpacingS),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingXs),
         ) {
-            Column {
-                Text(
-                    text = stringResource(R.string.vessel_selector_label),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = active?.name ?: stringResource(R.string.vessel_selector_none),
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = NAME_MAX_WIDTH),
-                )
-            }
+            Text(
+                text = active?.name ?: stringResource(R.string.vessel_selector_none),
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .semantics { heading() },
+            )
             Icon(
-                imageVector = Icons.Filled.ArrowDropDown,
+                imageVector = Icons.Filled.UnfoldMore,
                 contentDescription = switchLabel,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(CHECK_SIZE),
             )
         }
         DropdownMenu(
@@ -176,7 +174,6 @@ fun VesselSelector(
     )
 }
 
-private val NAME_MAX_WIDTH = 180.dp
 private val MENU_MIN_WIDTH = 200.dp
 private val CHECK_SIZE = 20.dp
 

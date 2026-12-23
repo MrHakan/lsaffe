@@ -87,7 +87,26 @@ data class DueRow(
     val condition: ConditionGrade,
     val group: EquipmentGroup,
     val segment: DueSegment,
-)
+    /**
+     * False when this job has never been recorded as done. Its "due date" is then only the
+     * installation date plus one interval, so counting days from it says nothing.
+     */
+    val hasRecord: Boolean = true,
+    /** Epoch-day the tolerance window shuts; null where the caller has no window to give. */
+    val windowCloses: Long? = null,
+) {
+    /**
+     * Days left in the window of a job that is past its nominal date but not late — an annual survey
+     * item inside its ±3 months, a weekly check inside its three days. Null for every other job.
+     */
+    val daysLeftInWindow: Long?
+        get() = windowCloses
+            ?.takeIf { dayDelta < 0 && segment != DueSegment.OVERDUE }
+            ?.let { (it - (dueDate - dayDelta)).coerceAtLeast(0) }
+
+    /** Past its window with nothing on file: the app says "No record" rather than "2733 d late". */
+    val isUnrecorded: Boolean get() = !hasRecord && segment == DueSegment.OVERDUE
+}
 
 /** The values the filter chips can offer, derived from what the vessel actually holds. */
 data class DueFilterOptions(

@@ -9,11 +9,11 @@ import com.deckwatch.core.model.FlagState
 import com.deckwatch.core.model.ListDensity
 import com.deckwatch.core.model.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * The §18 settings screen's state and every write behind it.
@@ -94,13 +94,11 @@ val FIRST_DAY_CHOICES: List<Int> = listOf(1, 6, 7)
  * auto-numbering format" and DESIGN_OVERHAUL's live-consequence rule.
  *
  * The placeholders are the ones named by `UserPreferences.DEFAULT_TAG_NUMBER_FORMAT`
- * (`{PREFIX}-{DECK}-{NNN}`). An unknown placeholder is left alone rather than blanked, so a typo
+ * (`{PREFIX}-{DECK}-{NN}`). An unknown placeholder is left alone rather than blanked, so a typo
  * shows up as itself instead of vanishing.
  *
- * Note the honest gap: `feature-equipment`'s `TagSuggestion` currently hard-codes
- * `PREFIX-DECK-NN`. The setting is stored (§18 requires it) and previewed here, but the add-
- * equipment flow will not follow a custom format until that module reads it. Recorded in the
- * hand-off notes rather than hidden behind a control that appears to do something.
+ * The add-equipment flow follows the same format (`TagSuggestion.pattern`), so this preview is the tag
+ * the next item will be offered.
  */
 fun tagFormatExample(format: String): String = format
     .replace("{PREFIX}", "FE")
@@ -108,4 +106,4 @@ fun tagFormatExample(format: String): String = format
     .replace("{NNN}", "003")
     .replace("{NN}", "03")
     .replace("{N}", "3")
-    .ifBlank { "FE-UD-003" }
+    .ifBlank { "FE-UD-03" }

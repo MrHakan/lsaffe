@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Layers
@@ -21,7 +22,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -41,13 +41,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.deckwatch.core.designsystem.components.SecondaryButton
 import com.deckwatch.core.designsystem.theme.Dimens
 import com.deckwatch.core.model.PlanPreset
-import com.deckwatch.feature.vessel.common.DeckPlanThumbnail
 import com.deckwatch.feature.deckview.DeckViewMode
 import com.deckwatch.feature.deckview.R
 import com.deckwatch.feature.deckview.geometry.IsoProjection
 import com.deckwatch.feature.deckview.render.DeckTransformState
+import com.deckwatch.feature.vessel.common.DeckPlanThumbnail
 import kotlin.math.roundToInt
 
 /** The §7.1 mode switch: stack, one deck, or the graphics-free list. */
@@ -68,7 +69,11 @@ fun DeckModeControl(
             SegmentedButton(
                 selected = mode == value,
                 onClick = { onModeChange(value) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = labels.size),
+                shape = SegmentedButtonDefaults.itemShape(
+                    index = index,
+                    count = labels.size,
+                    baseShape = RoundedCornerShape(Dimens.ButtonCorner),
+                ),
                 modifier = Modifier.heightIn(min = Dimens.TouchTargetMin),
                 icon = { Icon(icons[index], contentDescription = null) },
                 label = { Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -202,7 +207,7 @@ fun PresetPickerRow(
         horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingS),
     ) {
         for (preset in presets) {
-            OutlinedButton(
+            SecondaryButton(
                 onClick = { onPick(preset) },
                 contentPadding = PaddingValues(Dimens.SpacingS),
                 modifier = Modifier

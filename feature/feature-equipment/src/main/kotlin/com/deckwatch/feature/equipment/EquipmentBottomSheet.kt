@@ -12,16 +12,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -31,23 +29,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.deckwatch.core.designsystem.components.ConditionChipRow
 import com.deckwatch.core.designsystem.components.ConfirmDialog
+import com.deckwatch.core.designsystem.components.PrimaryButton
+import com.deckwatch.core.designsystem.components.SecondaryButton
 import com.deckwatch.core.designsystem.components.SectionHeader
 import com.deckwatch.core.designsystem.theme.Dimens
 import com.deckwatch.core.model.ConditionGrade
-import com.deckwatch.core.model.Deck
 import com.deckwatch.core.model.RegulationCard
-import com.deckwatch.core.model.Zone
 import com.deckwatch.feature.equipment.components.AttributesSection
 import com.deckwatch.feature.equipment.components.ConditionUndoBar
 import com.deckwatch.feature.equipment.components.DeficiencyFormCard
@@ -88,7 +84,8 @@ import kotlinx.coroutines.delay
  * @param onOpenFullDetail open [EquipmentDetailScreen] for this item — the *Full record* button.
  * @param onTakePhoto camera entry point; capture belongs to the photo phase, this only surfaces it.
  * @param onLogInspection full inspection logging belongs to `feature-inspection`; the sheet writes
- *   only the unambiguous monthly-checklist completion itself (§9.3).
+ *   only the unambiguous monthly-checklist completion itself (§9.3). Null hides the button: with no
+ *   host behind it, it was a 56dp control that did nothing when pressed.
  * @param onMoveToDeck lets a host run its own move flow. Left null, the sheet picks the deck
  *   itself, so an item created from the tab's FAB can be placed without the host doing anything.
  * @param onDeleted soft delete has happened; the host shows the ten-second undo snackbar and calls
@@ -102,7 +99,7 @@ fun EquipmentBottomSheet(
     onGraded: ((equipmentId: String, grade: ConditionGrade) -> Unit)? = null,
     onOpenFullDetail: (String) -> Unit = {},
     onTakePhoto: (String) -> Unit = {},
-    onLogInspection: (String) -> Unit = {},
+    onLogInspection: ((String) -> Unit)? = null,
     onMoveToDeck: ((String) -> Unit)? = null,
     onDeleted: (equipmentId: String, undo: suspend () -> Unit) -> Unit = { _, _ -> },
 ) {
@@ -129,7 +126,7 @@ internal fun EquipmentSheet(
     onGraded: ((equipmentId: String, grade: ConditionGrade) -> Unit)? = null,
     onOpenFullDetail: (String) -> Unit = {},
     onTakePhoto: (String) -> Unit = {},
-    onLogInspection: (String) -> Unit = {},
+    onLogInspection: ((String) -> Unit)? = null,
     onMoveToDeck: ((String) -> Unit)? = null,
     onDeleted: (equipmentId: String, undo: suspend () -> Unit) -> Unit = { _, _ -> },
 ) {
@@ -139,9 +136,6 @@ internal fun EquipmentSheet(
     val sheetState = rememberModalBottomSheetState()
     var confirmingDelete by remember { mutableStateOf(false) }
     var movingToDeck by remember { mutableStateOf(false) }
-    var moveDeckChoice by remember { mutableStateOf<String?>(null) }
-    val decks by viewModel.decks.collectAsStateWithLifecycle()
-    val zones by viewModel.zonesForMove.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
 
     // Capture: the file is created before the camera app starts, and only survives if the camera
@@ -255,11 +249,13 @@ internal fun EquipmentSheet(
                     .padding(horizontal = Dimens.SpacingL, vertical = Dimens.SpacingS),
                 horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingS),
             ) {
-                OutlinedButton(
-                    onClick = { onLogInspection(equipment.id) },
-                    modifier = Modifier.weight(1f).heightIn(min = Dimens.TouchTargetPrimary),
-                ) { Text(stringResource(R.string.equip_log_inspection)) }
-                OutlinedButton(
+                if (onLogInspection != null) {
+                    SecondaryButton(
+                        onClick = { onLogInspection(equipment.id) },
+                        modifier = Modifier.weight(1f),
+                    ) { Text(stringResource(R.string.equip_log_inspection)) }
+                }
+                SecondaryButton(
                     onClick = {
                         onTakePhoto(equipment.id)
                         val file = PhotoStore.newPhotoFile(context, equipment.id, System.currentTimeMillis())
@@ -273,7 +269,8 @@ internal fun EquipmentSheet(
                                 cameraUnavailable = true
                             }
                     },
-                    modifier = Modifier.weight(1f).heightIn(min = Dimens.TouchTargetPrimary),
+                    icon = Icons.Filled.PhotoCamera,
+                    modifier = Modifier.weight(1f),
                 ) { Text(stringResource(R.string.equip_take_photo)) }
             }
 
@@ -296,6 +293,7 @@ internal fun EquipmentSheet(
                 text = equipment.notes?.takeIf { it.isNotBlank() }
                     ?: stringResource(R.string.equip_notes_none),
                 style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(horizontal = Dimens.SpacingL),
             )
             PhotoSection(
                 photoUris = equipment.photoUris,
@@ -307,12 +305,11 @@ internal fun EquipmentSheet(
             RequirementsSection(cards = state.requirements, onOpen = { openCard = it })
 
             SectionHeader(stringResource(R.string.equip_actions))
-            OutlinedButton(
+            SecondaryButton(
                 onClick = { settingReminder = true },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Dimens.SpacingL)
-                    .heightIn(min = Dimens.TouchTargetPrimary),
+                    .padding(horizontal = Dimens.SpacingL),
             ) { Text(stringResource(R.string.equip_remind_me)) }
             Row(
                 modifier = Modifier
@@ -332,12 +329,11 @@ internal fun EquipmentSheet(
             }
 
             // ------------------------------------------ the one primary action
-            Button(
+            PrimaryButton(
                 onClick = { onOpenFullDetail(equipment.id) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Dimens.SpacingL, vertical = Dimens.SpacingM)
-                    .heightIn(min = Dimens.TouchTargetPrimary),
+                    .padding(horizontal = Dimens.SpacingL, vertical = Dimens.SpacingM),
             ) { Text(stringResource(R.string.equip_sheet_full_record)) }
         }
     }
@@ -384,41 +380,7 @@ internal fun EquipmentSheet(
         )
     }
 
-    if (movingToDeck) {
-        val chosenDeck = moveDeckChoice
-        if (chosenDeck == null) {
-            MoveToDeckDialog(
-                decks = decks,
-                currentDeckId = state.equipment?.deckId,
-                onPick = { deckId ->
-                    if (deckId == null) {
-                        // Landed for service: no deck, so no zone to ask about.
-                        movingToDeck = false
-                        viewModel.moveToDeck(null)
-                    } else {
-                        moveDeckChoice = deckId
-                        viewModel.selectDeckForMove(deckId)
-                    }
-                },
-                onDismiss = { movingToDeck = false },
-            )
-        } else {
-            MoveToZoneDialog(
-                zones = zones,
-                currentZoneId = state.equipment?.zoneId,
-                onPick = { zoneId ->
-                    movingToDeck = false
-                    moveDeckChoice = null
-                    viewModel.selectDeckForMove(null)
-                    viewModel.moveToDeck(chosenDeck, zoneId)
-                },
-                onBack = {
-                    moveDeckChoice = null
-                    viewModel.selectDeckForMove(null)
-                },
-            )
-        }
-    }
+    if (movingToDeck) MoveFlow(viewModel = viewModel, onFinished = { movingToDeck = false })
 
     // The rule behind a requirement, read without leaving the equipment it was raised against.
     openCard?.let { card ->
@@ -469,103 +431,6 @@ private fun RemindMeDialog(onPick: (Int) -> Unit, onClear: () -> Unit, onDismiss
 private const val REMIND_TOMORROW_DAYS = 1
 private const val REMIND_THREE_DAYS = 3
 private const val REMIND_WEEK_DAYS = 7
-
-/**
- * Second step of the move: which zone of that deck — §6.4. Always offers "no zone", because a deck
- * without drawn zones is normal and an item does not have to sit in one.
- */
-@Composable
-private fun MoveToZoneDialog(
-    zones: List<Zone>,
-    currentZoneId: String?,
-    onPick: (String?) -> Unit,
-    onBack: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onBack,
-        title = { Text(stringResource(R.string.equip_move_zone_title)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                DeckChoiceRow(
-                    label = stringResource(R.string.equip_move_zone_none),
-                    selected = currentZoneId == null,
-                    onClick = { onPick(null) },
-                )
-                zones.forEach { zone ->
-                    DeckChoiceRow(
-                        label = zone.name,
-                        selected = zone.id == currentZoneId,
-                        onClick = { onPick(zone.id) },
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onBack) { Text(stringResource(R.string.equip_move_zone_back)) }
-        },
-    )
-}
-
-/**
- * Where does this item live? — §6.5.
- *
- * The list is the vessel's decks in stack order plus "unplaced", which is where an item goes when
- * it is landed for service. Zones are not offered: a zone belongs to a deck plan, and picking one
- * without seeing the plan would be guessing.
- */
-@Composable
-private fun MoveToDeckDialog(
-    decks: List<Deck>,
-    currentDeckId: String?,
-    onPick: (String?) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.equip_move_deck_title)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                if (decks.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.equip_move_deck_none),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-                decks.forEach { deck ->
-                    DeckChoiceRow(
-                        label = deck.name,
-                        selected = deck.id == currentDeckId,
-                        onClick = { onPick(deck.id) },
-                    )
-                }
-                DeckChoiceRow(
-                    label = stringResource(R.string.equip_move_deck_unplaced),
-                    selected = currentDeckId == null,
-                    onClick = { onPick(null) },
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.equip_cancel)) }
-        },
-    )
-}
-
-@Composable
-private fun DeckChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = Dimens.TouchTargetMin)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(vertical = Dimens.SpacingXs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingS),
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Text(text = label, style = MaterialTheme.typography.bodyLarge)
-    }
-}
 
 /** One line of transient feedback; it clears itself so nothing lingers on a sheet left open. */
 @Composable

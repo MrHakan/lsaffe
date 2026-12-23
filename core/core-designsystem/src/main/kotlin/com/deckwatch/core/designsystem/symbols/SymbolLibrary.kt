@@ -28,7 +28,7 @@ object SymbolLibrary {
     const val SERIES_APP: String = "APP"
 
     /** Neutral ground for the app's own non-signage markers. */
-    val GroundSlate: Color = Palette.Slate500
+    val GroundSlate: Color = Palette.SymbolSlate
 
     /** Display order used by the picker and by grouped lists. */
     val seriesOrder: List<String> =
@@ -203,7 +203,7 @@ object SymbolLibrary {
      * would vanish.
      */
     fun pictogramColorOn(ground: Color): Color =
-        if (ground.luminance() > PALE_GROUND_LUMINANCE) Palette.Navy900 else Color.White
+        if (ground.luminance() > PALE_GROUND_LUMINANCE) Palette.Ink else Color.White
 
     private const val PALE_GROUND_LUMINANCE = 0.45f
 }

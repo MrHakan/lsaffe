@@ -1,6 +1,7 @@
 package com.deckwatch.feature.equipment
 
 import com.deckwatch.core.common.due.DueEngine
+import com.deckwatch.core.common.due.RecordedCompletions
 import com.deckwatch.core.common.due.VesselDueContext
 import com.deckwatch.core.model.AttributeDefinition
 import com.deckwatch.core.model.AttributeKind
@@ -37,9 +38,9 @@ internal object DuePreview {
     /**
      * The task set this type + these attribute values derives, with the due date each will get.
      *
-     * The item has no completion history yet, so the engine's anchor is
-     * `installedDate ?: manufactureDate`, exactly as it will be after the first save. Rows are
-     * ordered by due date, undated definitions last.
+     * The item has no completion history yet, so the engine's anchor is the matching "last done" date
+     * if one has been typed, else `installedDate ?: manufactureDate` — exactly as it will be after the
+     * first save. Rows are ordered by due date, undated definitions last.
      */
     @Suppress("LongParameterList") // A pure preview function of the form's current state.
     fun compute(
@@ -51,13 +52,15 @@ internal object DuePreview {
         vessel: VesselDueContext,
         todayEpochDay: Long,
         engine: DueEngine = DueEngine(),
-    ): List<DuePreviewRow> =
-        engine.deriveTaskKeys(type, attributesJson, vessel.flag)
+    ): List<DuePreviewRow> {
+        val taskKeys = engine.deriveTaskKeys(type, attributesJson, vessel.flag)
+        val recorded = RecordedCompletions.of(attributesJson, taskKeys, todayEpochDay)
+        return taskKeys
             .mapNotNull { key -> definitions[key] }
             .map { definition ->
                 val schedule = engine.computeSchedule(
                     definition = definition,
-                    lastCompletedEpochDay = null,
+                    lastCompletedEpochDay = recorded[definition.key],
                     installedDate = installedDate,
                     manufactureDate = manufactureDate,
                     certExpiryEpochDay = vessel.safetyEquipmentCertExpiry,
@@ -73,14 +76,16 @@ internal object DuePreview {
                 )
             }
             .sortedWith(compareBy({ it.dueDate == null }, { it.dueDate }, { it.taskKey }))
+    }
 
     /**
      * The line shown under a single `DATE` attribute: *if this date is the last performance of the
      * task it names, the next one falls due here.*
      *
-     * The attribute is matched to a task by [AttributeTaskLink]; when nothing matches uniquely the
-     * caller shows no anchor line, because inventing a schedule from a date the data model does not
-     * link to a task would be a confidently wrong interval (§8.5).
+     * The attribute is matched to a task by [RecordedCompletions], the same table the engine reads when
+     * the record is saved, so the date shown here is the date the register will hold. When nothing
+     * matches uniquely the caller shows no anchor line, because inventing a schedule from a date the
+     * data model does not link to a task would be a confidently wrong interval (§8.5).
      */
     @Suppress("LongParameterList") // A pure preview function of one field's current value.
     fun anchorPreview(
@@ -93,7 +98,7 @@ internal object DuePreview {
         engine: DueEngine = DueEngine(),
     ): DuePreviewRow? {
         if (attribute.kind != AttributeKind.DATE || enteredEpochDay == null) return null
-        val taskKey = AttributeTaskLink.resolve(attribute.key, derivedTaskKeys) ?: return null
+        val taskKey = RecordedCompletions.taskFor(attribute.key, derivedTaskKeys) ?: return null
         val definition = definitions[taskKey] ?: return null
         val schedule = engine.computeSchedule(
             definition = definition,
@@ -125,65 +130,4 @@ internal object DuePreview {
         if (!attribute.affectsTasks || value.isBlank()) return emptyList()
         return attribute.taskKeysByValue[value].orEmpty().filterNot { it in type.taskKeys }
     }
-}
-
-/**
- * Links a `DATE` attribute to the task it records the last performance of.
- *
- * The catalogue does not state this relation as data — [AttributeDefinition] carries
- * `taskKeysByValue` for task *derivation*, not task *anchoring* — so it is inferred from the two
- * names, which the seed spells consistently: `lastAnnualServiceDate` against `FE_ANNUAL_SERVICE`,
- * `lastHydrostaticTestDate` against `FE_TEN_YEARLY_HYDROSTATIC`,
- * `lastFiveYearlyOverloadTestDate` against `RG_FIVE_YEARLY_OVERLOAD_TEST`.
- *
- * Both names are reduced to upper-case word tokens — camel case split for the attribute, `_` split
- * for the task key — and scored on the tokens they share, **weighted by position**: the first token
- * of the attribute name is the specific one (`lastHydrostaticTestDate` is about the hydrostatic
- * test, not about tests in general), so it outweighs the ones after it. The strictly highest scorer
- * above zero wins; a tie resolves to `null`, so an ambiguous name shows no anchored preview rather
- * than a guessed interval (§8.5: a missing figure is acceptable, a wrong one is not).
- */
-internal object AttributeTaskLink {
-
-    /**
-     * Tokens that say nothing about which task a date belongs to. `LAST` and `DATE` appear in every
-     * dated attribute name in the seed; the rest are grammatical filler.
-     */
-    private val NOISE = setOf("LAST", "NEXT", "DATE", "DUE", "ON", "OF", "THE", "AT", "BY", "NO")
-
-    fun resolve(attributeKey: String, taskKeys: Collection<String>): String? {
-        val tokens = attributeTokens(attributeKey).toList()
-        if (tokens.isEmpty()) return null
-        val scored = taskKeys
-            .map { key ->
-                val theirs = taskTokens(key)
-                key to tokens.withIndex().sumOf { (index, token) ->
-                    if (token in theirs) tokens.size - index else 0
-                }
-            }
-            .filter { (_, score) -> score > 0 }
-        val best = scored.maxOfOrNull { it.second } ?: return null
-        return scored.filter { it.second == best }.singleOrNull()?.first
-    }
-
-    /** `lastAnnualServiceDate` -> `[ANNUAL, SERVICE]`, in the order the name spells them. */
-    fun attributeTokens(attributeKey: String): Set<String> {
-        val words = StringBuilder()
-        for (char in attributeKey) {
-            if (char.isUpperCase() || !char.isLetterOrDigit()) words.append(' ')
-            words.append(char)
-        }
-        return words.toString()
-            .split(' ', '_', '-')
-            .map { it.trim().uppercase() }
-            .filter { it.isNotEmpty() && it !in NOISE }
-            .toCollection(LinkedHashSet())
-    }
-
-    /** `FE_ANNUAL_SERVICE` -> `[FE, ANNUAL, SERVICE]`. */
-    fun taskTokens(taskKey: String): Set<String> =
-        taskKey.split('_', '-')
-            .map { it.trim().uppercase() }
-            .filter { it.isNotEmpty() && it !in NOISE }
-            .toSet()
 }

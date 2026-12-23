@@ -19,7 +19,6 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -27,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -37,26 +35,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.deckwatch.core.designsystem.components.DeckWatchListRow
 import com.deckwatch.core.designsystem.components.DeckWatchTopBar
 import com.deckwatch.core.designsystem.components.EmptyState
+import com.deckwatch.core.designsystem.components.PrimaryButton
+import com.deckwatch.core.designsystem.components.SecondaryButton
 import com.deckwatch.core.designsystem.components.SectionHeader
 import com.deckwatch.core.designsystem.theme.Dimens
+import java.io.File
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import java.io.File
 
 /** The export screen — Tab 4's "Reports & export" (§13). */
 @Serializable
@@ -141,6 +141,7 @@ internal fun ExportScreen(
             )
         },
     ) { padding ->
+        if (state.loading) return@Scaffold
         if (state.vessel == null) {
             EmptyState(
                 icon = Icons.Filled.Description,
@@ -223,7 +224,7 @@ internal fun ExportScreen(
             }
 
             // One primary action per screen — DESIGN_OVERHAUL rule 1.
-            Button(
+            PrimaryButton(
                 onClick = { viewModel.generate(labels) },
                 enabled = state.canGenerate,
                 modifier = Modifier
@@ -338,7 +339,7 @@ private fun ResultBlock(state: ReportsUiState, onShare: (File) -> Unit, onSave: 
                     modifier = Modifier.padding(top = Dimens.SpacingS),
                     horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingS),
                 ) {
-                    OutlinedButton(
+                    SecondaryButton(
                         onClick = { onShare(report.file) },
                         modifier = Modifier.heightIn(min = Dimens.TouchTargetMin),
                     ) {
@@ -348,7 +349,7 @@ private fun ResultBlock(state: ReportsUiState, onShare: (File) -> Unit, onSave: 
                             modifier = Modifier.padding(start = Dimens.SpacingS),
                         )
                     }
-                    OutlinedButton(
+                    SecondaryButton(
                         onClick = { onSave(report.file) },
                         modifier = Modifier.heightIn(min = Dimens.TouchTargetMin),
                     ) {
@@ -371,7 +372,7 @@ private fun ResultBlock(state: ReportsUiState, onShare: (File) -> Unit, onSave: 
 
         else -> {
             val last = state.lastReport ?: return
-            OutlinedButton(
+            SecondaryButton(
                 onClick = { onShare(last) },
                 modifier = Modifier
                     .padding(Dimens.SpacingL)

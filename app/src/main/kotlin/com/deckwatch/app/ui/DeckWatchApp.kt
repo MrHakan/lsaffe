@@ -1,20 +1,41 @@
 package com.deckwatch.app.ui
 
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.EventAvailable
-import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.DirectionsBoat
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.WbTwilight
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,10 +44,17 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -43,9 +71,14 @@ import com.deckwatch.app.R
 import com.deckwatch.core.datastore.UserPreferences
 import com.deckwatch.core.designsystem.components.DeckWatchTopBar
 import com.deckwatch.core.designsystem.theme.DeckWatchTheme
+import com.deckwatch.core.designsystem.theme.Dimens
+import com.deckwatch.core.designsystem.theme.accentColors
 import com.deckwatch.core.model.ThemeMode
 import com.deckwatch.feature.deckview.VesselTabScreen
+import com.deckwatch.feature.inspection.DeficienciesScreen
 import com.deckwatch.feature.inspection.DueScreen
+import com.deckwatch.feature.inspection.RoundsScreen
+import com.deckwatch.feature.inspection.today.TodayScreen
 import com.deckwatch.feature.notes.NotesScreen
 import com.deckwatch.feature.report.ImportScreen
 import com.deckwatch.feature.report.ReportsScreen
@@ -60,13 +93,15 @@ import com.deckwatch.feature.vessel.edit.VesselEditScreen
 import com.deckwatch.feature.vessel.list.VesselListModeScreen
 import com.deckwatch.feature.vessel.manager.VesselManagerScreen
 import com.deckwatch.feature.vessel.zone.ZoneManagerScreen
+import java.time.LocalTime
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
-import java.time.LocalTime
 
 // ---------------------------------------------------------------- routes
 
-/** The four tabs of §5. */
+/** The five tabs of §5. Today is the one the app opens on. */
+@Serializable object TodayRoute
+
 @Serializable object NotesRoute
 
 @Serializable object VesselRoute
@@ -98,6 +133,11 @@ import java.time.LocalTime
 
 @Serializable object AboutRoute
 
+/** Rounds opened from Today: resuming [roundId], or picking a template when it is null. */
+@Serializable data class TodayRoundRoute(val roundId: String? = null)
+
+@Serializable object TodayDeficienciesRoute
+
 /**
  * Which tab the shell should open on, and a nonce that makes a *repeat* request distinguishable
  * from the last one.
@@ -108,7 +148,7 @@ import java.time.LocalTime
  * [nonce] 0 means "the app was launched normally"; the shell only navigates for a real request.
  */
 @Immutable
-data class StartDestination(val route: Any = VesselRoute, val nonce: Int = 0)
+data class StartDestination(val route: Any = TodayRoute, val nonce: Int = 0)
 
 private data class TopLevelDestination(
     val route: Any,
@@ -117,17 +157,18 @@ private data class TopLevelDestination(
 )
 
 private val topLevelDestinations = listOf(
+    TopLevelDestination(TodayRoute, R.string.tab_today, Icons.Filled.WbTwilight),
+    TopLevelDestination(VesselRoute, R.string.tab_vessel, Icons.Filled.DirectionsBoat),
+    TopLevelDestination(DueRoute, R.string.tab_work, Icons.Filled.Checklist),
     TopLevelDestination(NotesRoute, R.string.tab_notes, Icons.AutoMirrored.Filled.MenuBook),
-    TopLevelDestination(VesselRoute, R.string.tab_vessel, Icons.Filled.Layers),
-    TopLevelDestination(DueRoute, R.string.tab_due, Icons.Filled.EventAvailable),
     TopLevelDestination(MoreRoute, R.string.tab_more, Icons.Filled.MoreHoriz),
 )
 
 // ---------------------------------------------------------------- shell
 
 /**
- * The app shell: theme, density, the onboarding gate, the four-tab bottom navigation of §5 and the
- * single `NavHost` every screen lives in.
+ * The app shell: theme, density, the onboarding gate, the tab navigation of §5 and the single
+ * `NavHost` every screen lives in.
  *
  * ### Theme and density
  *
@@ -143,10 +184,12 @@ private val topLevelDestinations = listOf(
  * there is nothing to tap past. The flag is read from DataStore on every emission, so process death
  * mid-flow resumes the flow (§17.4).
  *
- * ### The bottom bar
+ * ### The tabs
  *
- * Shown only on the four tab destinations. A pushed detail screen (equipment, reports, settings…)
- * gets the full height and its own back arrow, which is what makes "back" mean one thing.
+ * Shown only on the tab destinations. A pushed detail screen (equipment, reports, settings…) gets the
+ * full height and its own back arrow, which is what makes "back" mean one thing. On a phone they are
+ * a bottom bar; from [RAIL_MIN_WIDTH] up — a tablet, or a phone in landscape — they move to a rail,
+ * because a landscape phone cannot spare a fifth of its height.
  *
  * @param start the tab to open on, used by the notification tap of §11.3.
  */
@@ -165,6 +208,7 @@ fun DeckWatchApp(
     // first frame does not swallow it (§17.4).
     var pendingCreateVessel by rememberSaveable { mutableStateOf(false) }
 
+    SystemBarIcons(themeMode)
     DeckWatchTheme(themeMode = themeMode, density = settings.density) {
         if (preferences != null && !settings.onboardingDone) {
             // onDone needs no body: writing the flag flips the gate and replaces this screen.
@@ -178,6 +222,8 @@ fun DeckWatchApp(
                 openVesselEditor = pendingCreateVessel,
                 onVesselEditorOpened = { pendingCreateVessel = false },
                 onDisclaimerAccepted = viewModel::onDisclaimerAccepted,
+                themeMode = themeMode,
+                onThemeChange = viewModel::onThemeChange,
             )
         }
     }
@@ -189,6 +235,8 @@ private fun MainScaffold(
     openVesselEditor: Boolean = false,
     onVesselEditorOpened: () -> Unit = {},
     onDisclaimerAccepted: () -> Unit = {},
+    themeMode: ThemeMode = ThemeMode.DAY,
+    onThemeChange: (ThemeMode) -> Unit = {},
 ) {
     val navController = rememberNavController()
     val context = LocalContext.current
@@ -219,156 +267,279 @@ private fun MainScaffold(
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
-    val onTab = topLevelDestinations.any { destination ->
+    val selectedTab = topLevelDestinations.firstOrNull { destination ->
         currentDestination?.hierarchy?.any { it.hasRoute(destination.route::class) } == true
     }
+    val wide = LocalConfiguration.current.screenWidthDp.dp >= RAIL_MIN_WIDTH
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            if (onTab) {
-                NavigationBar {
-                    topLevelDestinations.forEach { destination ->
-                        val selected = currentDestination?.hierarchy?.any {
-                            it.hasRoute(destination.route::class)
-                        } == true
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { navController.switchTab(destination.route) },
-                            icon = {
-                                Icon(
-                                    imageVector = destination.icon,
-                                    contentDescription = stringResource(destination.labelRes),
-                                )
-                            },
-                            label = { Text(stringResource(destination.labelRes)) },
-                        )
-                    }
-                }
+            if (selectedTab != null && !wide) {
+                TabBar(selected = selectedTab, onSelect = { navController.switchTab(it.route) })
             }
         },
     ) { padding ->
-        NavHost(
-            navController = navController,
-            startDestination = VesselRoute,
-            modifier = Modifier.padding(padding),
-        ) {
-            composable<NotesRoute> {
-                NotesScreen(
-                    onShowEquipmentForCard = { keys ->
-                        navController.navigate(RelatedEquipmentRoute(keys))
-                    },
-                    // §17.6: the acknowledgement moves from the tab's own remembered state into
-                    // DataStore, so it is asked once per install rather than once per process.
-                    onDisclaimerAccepted = onDisclaimerAccepted,
-                )
+        Row(modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
+            if (selectedTab != null && wide) {
+                TabRail(selected = selectedTab, onSelect = { navController.switchTab(it.route) })
             }
-
-            composable<RelatedEquipmentRoute> { entry ->
-                val route = entry.toRoute<RelatedEquipmentRoute>()
-                Scaffold(
-                    topBar = {
-                        DeckWatchTopBar(
-                            title = stringResource(R.string.related_equipment_title),
-                            onBack = { navController.popBackStack() },
-                            backContentDescription = stringResource(R.string.action_back),
-                        )
-                    },
-                ) { contentPadding ->
-                    VesselListModeScreen(
-                        typeKeys = route.typeKeys,
-                        modifier = Modifier.padding(contentPadding),
+            NavHost(
+                navController = navController,
+                startDestination = TodayRoute,
+                modifier = Modifier.weight(1f),
+            ) {
+                composable<TodayRoute> {
+                    TodayScreen(
                         onOpenEquipment = { id -> navController.navigate(EquipmentDetailRoute(id)) },
+                        onOpenVessel = { navController.switchTab(VesselRoute) },
+                        onOpenWork = { navController.switchTab(DueRoute) },
+                        onOpenDeficiencies = { navController.navigate(TodayDeficienciesRoute) },
+                        onStartRound = { navController.navigate(TodayRoundRoute()) },
+                        onContinueRound = { id -> navController.navigate(TodayRoundRoute(id)) },
+                        onCreateVessel = { navController.navigate(VesselEditRoute()) },
+                        actions = { ThemeSwitch(mode = themeMode, onChange = onThemeChange) },
+                    )
+                }
+
+                composable<TodayRoundRoute> { entry ->
+                    val roundId = entry.toRoute<TodayRoundRoute>().roundId
+                    RoundsScreen(
+                        onBack = { navController.popBackStack() },
+                        openRoundId = roundId,
+                        startNew = roundId == null,
+                    )
+                }
+
+                composable<TodayDeficienciesRoute> {
+                    DeficienciesScreen(onBack = { navController.popBackStack() })
+                }
+
+                composable<NotesRoute> {
+                    NotesScreen(
+                        onShowEquipmentForCard = { keys ->
+                            navController.navigate(RelatedEquipmentRoute(keys))
+                        },
+                        // §17.6: the acknowledgement moves from the tab's own remembered state into
+                        // DataStore, so it is asked once per install rather than once per process.
+                        onDisclaimerAccepted = onDisclaimerAccepted,
+                    )
+                }
+
+                composable<RelatedEquipmentRoute> { entry ->
+                    val route = entry.toRoute<RelatedEquipmentRoute>()
+                    Scaffold(
+                        topBar = {
+                            DeckWatchTopBar(
+                                title = stringResource(R.string.related_equipment_title),
+                                onBack = { navController.popBackStack() },
+                                backContentDescription = stringResource(R.string.action_back),
+                            )
+                        },
+                    ) { contentPadding ->
+                        VesselListModeScreen(
+                            typeKeys = route.typeKeys,
+                            modifier = Modifier.padding(contentPadding),
+                            onOpenEquipment = { id -> navController.navigate(EquipmentDetailRoute(id)) },
+                        )
+                    }
+                }
+
+                composable<VesselRoute> {
+                    VesselTabScreen(
+                        onManageDecks = { navController.navigate(DeckManagerRoute()) },
+                        onCreateVessel = { navController.navigate(VesselEditRoute()) },
+                        onOpenEquipmentDetail = { id -> navController.navigate(EquipmentDetailRoute(id)) },
+                    )
+                }
+
+                composable<DueRoute> {
+                    DueScreen(
+                        onOpenEquipment = { id -> navController.navigate(EquipmentDetailRoute(id)) },
+                        onExportHtml = exportViewModel::exportAndShare,
+                        onAddVessel = { navController.navigate(VesselEditRoute()) },
+                    )
+                }
+
+                composable<MoreRoute> {
+                    MoreScreen(
+                        onAddVessel = { navController.navigate(VesselEditRoute()) },
+                        onOpenVesselManager = { navController.navigate(VesselManagerRoute) },
+                        onOpenDeckManager = { navController.navigate(DeckManagerRoute()) },
+                        onOpenCategories = { navController.navigate(CategoryManagerRoute()) },
+                        onOpenReports = { navController.navigate(ReportsRoute) },
+                        onOpenImport = { navController.navigate(ImportRoute) },
+                        onOpenSettings = { navController.navigate(SettingsRoute) },
+                        onOpenAbout = { navController.navigate(AboutRoute) },
+                    )
+                }
+
+                composable<EquipmentDetailRoute> { entry ->
+                    // The survival-craft rule of §7.6 is applied inside the destination — see
+                    // EquipmentDestination for why the choice is made here and not at the call site.
+                    EquipmentDestination(
+                        equipmentId = entry.toRoute<EquipmentDetailRoute>().equipmentId,
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+
+                composable<VesselManagerRoute> {
+                    VesselManagerScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenVessel = { navController.switchTab(VesselRoute) },
+                        onAddVessel = { navController.navigate(VesselEditRoute()) },
+                        onEditVessel = { id -> navController.navigate(VesselEditRoute(id)) },
+                    )
+                }
+
+                composable<VesselEditRoute> { entry ->
+                    VesselEditScreen(
+                        vesselId = entry.toRoute<VesselEditRoute>().vesselId,
+                        onDone = { navController.popBackStack() },
+                    )
+                }
+
+                composable<DeckManagerRoute> { entry ->
+                    DeckManagerScreen(
+                        vesselId = entry.toRoute<DeckManagerRoute>().vesselId,
+                        onBack = { navController.popBackStack() },
+                        onOpenZones = { deckId -> navController.navigate(ZoneManagerRoute(deckId)) },
+                    )
+                }
+
+                composable<ZoneManagerRoute> { entry ->
+                    ZoneManagerScreen(
+                        deckId = entry.toRoute<ZoneManagerRoute>().deckId,
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+
+                composable<CategoryManagerRoute> { entry ->
+                    CategoryManagerScreen(
+                        vesselId = entry.toRoute<CategoryManagerRoute>().vesselId,
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+
+                composable<ReportsRoute> { ReportsScreen(onBack = { navController.popBackStack() }) }
+
+                composable<ImportRoute> { ImportScreen(onBack = { navController.popBackStack() }) }
+
+                composable<SettingsRoute> { SettingsScreen(onBack = { navController.popBackStack() }) }
+
+                composable<AboutRoute> {
+                    AboutScreen(
+                        onBack = { navController.popBackStack() },
+                        versionName = BuildConfig.VERSION_NAME,
                     )
                 }
             }
+        }
+    }
+}
 
-            composable<VesselRoute> {
-                VesselTabScreen(
-                    onManageDecks = { navController.navigate(DeckManagerRoute()) },
-                    onCreateVessel = { navController.navigate(VesselEditRoute()) },
-                    onOpenEquipmentDetail = { id -> navController.navigate(EquipmentDetailRoute(id)) },
+@Composable
+private fun TabBar(selected: TopLevelDestination, onSelect: (TopLevelDestination) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Column {
+        HorizontalDivider(thickness = Dimens.Hairline, color = scheme.outlineVariant)
+        // Material's NavigationBar spends 8dp between items, which on a 360dp phone pushes the first
+        // pill against the edge of the glass and clips the longest label. Same bar, no gaps.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(scheme.surface)
+                .windowInsetsPadding(NavigationBarDefaults.windowInsets)
+                .defaultMinSize(minHeight = TAB_BAR_HEIGHT)
+                .selectableGroup(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            topLevelDestinations.forEach { destination ->
+                val label = stringResource(destination.labelRes)
+                NavigationBarItem(
+                    selected = destination == selected,
+                    onClick = { onSelect(destination) },
+                    // The label is always shown, so the icon would only make TalkBack say it twice.
+                    icon = { Icon(imageVector = destination.icon, contentDescription = null) },
+                    label = { TabLabel(label) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = accentColors().content,
+                        selectedTextColor = scheme.onSurface,
+                        indicatorColor = accentColors().container,
+                        unselectedIconColor = scheme.onSurfaceVariant,
+                        unselectedTextColor = scheme.onSurfaceVariant,
+                    ),
                 )
             }
+        }
+    }
+}
 
-            composable<DueRoute> {
-                DueScreen(
-                    onOpenEquipment = { id -> navController.navigate(EquipmentDetailRoute(id)) },
-                    onExportHtml = exportViewModel::exportAndShare,
+/**
+ * A tab's name, growing with the system font size only as far as a fifth of the bar allows.
+ *
+ * At 200 % "Vessel" lost its last two letters. Capping it keeps every name whole, and the icon and the
+ * position carry on saying the same thing.
+ */
+@Composable
+private fun TabLabel(text: String) {
+    val density = LocalDensity.current
+    val capped = Density(density.density, density.fontScale.coerceAtMost(MAX_LABEL_SCALE))
+    CompositionLocalProvider(LocalDensity provides capped) {
+        Text(text = text, maxLines = 1, softWrap = false)
+    }
+}
+
+private val TAB_BAR_HEIGHT = 80.dp
+
+private const val MAX_LABEL_SCALE = 1.35f
+
+@Composable
+private fun TabRail(selected: TopLevelDestination, onSelect: (TopLevelDestination) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    NavigationRail(containerColor = scheme.surface) {
+        // Centred and scrollable: five items are taller than a small phone on its side.
+        Column(
+            modifier = Modifier.fillMaxHeight().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            topLevelDestinations.forEach { destination ->
+                NavigationRailItem(
+                    selected = destination == selected,
+                    onClick = { onSelect(destination) },
+                    icon = { Icon(imageVector = destination.icon, contentDescription = null) },
+                    label = { TabLabel(stringResource(destination.labelRes)) },
+                    colors = NavigationRailItemDefaults.colors(
+                        selectedIconColor = accentColors().content,
+                        selectedTextColor = scheme.onSurface,
+                        indicatorColor = accentColors().container,
+                        unselectedIconColor = scheme.onSurfaceVariant,
+                        unselectedTextColor = scheme.onSurfaceVariant,
+                    ),
                 )
             }
+        }
+    }
+}
 
-            composable<MoreRoute> {
-                MoreScreen(
-                    onOpenVesselManager = { navController.navigate(VesselManagerRoute) },
-                    onOpenDeckManager = { navController.navigate(DeckManagerRoute()) },
-                    onOpenCategories = { navController.navigate(CategoryManagerRoute()) },
-                    onOpenReports = { navController.navigate(ReportsRoute) },
-                    onOpenImport = { navController.navigate(ImportRoute) },
-                    onOpenSettings = { navController.navigate(SettingsRoute) },
-                    onOpenAbout = { navController.navigate(AboutRoute) },
-                )
-            }
+/** Where a landscape phone or a tablet has more width than height to spend — §5. */
+private val RAIL_MIN_WIDTH = 600.dp
 
-            composable<EquipmentDetailRoute> { entry ->
-                // The survival-craft rule of §7.6 is applied inside the destination — see
-                // EquipmentDestination for why the choice is made here and not at the call site.
-                EquipmentDestination(
-                    equipmentId = entry.toRoute<EquipmentDetailRoute>().equipmentId,
-                    onBack = { navController.popBackStack() },
-                )
-            }
-
-            composable<VesselManagerRoute> {
-                VesselManagerScreen(
-                    onBack = { navController.popBackStack() },
-                    onOpenVessel = { navController.switchTab(VesselRoute) },
-                    onAddVessel = { navController.navigate(VesselEditRoute()) },
-                    onEditVessel = { id -> navController.navigate(VesselEditRoute(id)) },
-                )
-            }
-
-            composable<VesselEditRoute> { entry ->
-                VesselEditScreen(
-                    vesselId = entry.toRoute<VesselEditRoute>().vesselId,
-                    onDone = { navController.popBackStack() },
-                )
-            }
-
-            composable<DeckManagerRoute> { entry ->
-                DeckManagerScreen(
-                    vesselId = entry.toRoute<DeckManagerRoute>().vesselId,
-                    onBack = { navController.popBackStack() },
-                    onOpenZones = { deckId -> navController.navigate(ZoneManagerRoute(deckId)) },
-                )
-            }
-
-            composable<ZoneManagerRoute> { entry ->
-                ZoneManagerScreen(
-                    deckId = entry.toRoute<ZoneManagerRoute>().deckId,
-                    onBack = { navController.popBackStack() },
-                )
-            }
-
-            composable<CategoryManagerRoute> { entry ->
-                CategoryManagerScreen(
-                    vesselId = entry.toRoute<CategoryManagerRoute>().vesselId,
-                    onBack = { navController.popBackStack() },
-                )
-            }
-
-            composable<ReportsRoute> { ReportsScreen(onBack = { navController.popBackStack() }) }
-
-            composable<ImportRoute> { ImportScreen(onBack = { navController.popBackStack() }) }
-
-            composable<SettingsRoute> { SettingsScreen(onBack = { navController.popBackStack() }) }
-
-            composable<AboutRoute> {
-                AboutScreen(
-                    onBack = { navController.popBackStack() },
-                    versionName = BuildConfig.VERSION_NAME,
-                )
-            }
+/**
+ * Dark status-bar icons on the Day theme, light ones on Night and Bridge.
+ *
+ * `enableEdgeToEdge` picks them from the *phone's* dark setting, but the theme here is the officer's
+ * own choice — so a phone in dark mode showing the Day theme had a white clock on white paper.
+ */
+@Composable
+private fun SystemBarIcons(themeMode: ThemeMode) {
+    val view = LocalView.current
+    val window = LocalActivity.current?.window ?: return
+    LaunchedEffect(themeMode, window) {
+        WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = themeMode == ThemeMode.DAY
+            isAppearanceLightNavigationBars = themeMode == ThemeMode.DAY
         }
     }
 }

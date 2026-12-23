@@ -1,6 +1,7 @@
 package com.deckwatch.feature.inspection
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
@@ -24,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DirectionsBoat
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.FilterAlt
@@ -31,7 +34,6 @@ import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.TaskAlt
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -61,28 +63,25 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.deckwatch.core.common.Dates
+import com.deckwatch.core.designsystem.components.CountCell
+import com.deckwatch.core.designsystem.components.CountChip
+import com.deckwatch.core.designsystem.components.CountRail
 import com.deckwatch.core.designsystem.components.DeckWatchListRow
-import com.deckwatch.core.designsystem.components.DeckWatchTopBar
-import com.deckwatch.core.designsystem.components.DueDeltaChip
 import com.deckwatch.core.designsystem.components.EmptyState
+import com.deckwatch.core.designsystem.components.PrimaryButton
 import com.deckwatch.core.designsystem.components.SectionHeader
-import com.deckwatch.core.designsystem.components.StatusChip
-import com.deckwatch.core.designsystem.components.SymbolTile
-import com.deckwatch.core.designsystem.components.TaskStatusChip
 import com.deckwatch.core.designsystem.theme.ConditionColors
 import com.deckwatch.core.designsystem.theme.Dimens
 import com.deckwatch.core.model.PerformedBy
-import com.deckwatch.core.model.TaskStatus
 import kotlinx.coroutines.launch
 
 /**
@@ -101,8 +100,8 @@ fun DueWorkListScreen(
     viewModel: DueViewModel = hiltViewModel(),
     onOpenEquipment: (String) -> Unit = {},
     onExportHtml: (DueExportRequest) -> Unit = {},
-    onOpenRounds: () -> Unit = {},
-    onOpenDeficiencies: () -> Unit = {},
+    onAddVessel: () -> Unit = {},
+    tabs: @Composable () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val turkish = isTurkishLocale()
@@ -135,12 +134,15 @@ fun DueWorkListScreen(
                     scope.launch { snackbarHostState.showSnackbar(copiedMessage) }
                 },
                 onExportHtml = { onExportHtml(viewModel.buildExportRequest()) },
-                onOpenRounds = onOpenRounds,
-                onOpenDeficiencies = onOpenDeficiencies,
+                onAddVessel = onAddVessel,
             )
         },
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+            tabs()
+            // Say nothing until there is something to say: the empty state used to flash "No active
+            // vessel" at an officer who has one, for as long as the first query took.
+            if (state.loading) return@Column
             if (!state.hasVessel) {
                 EmptyState(
                     icon = Icons.Filled.DirectionsBoat,
@@ -150,19 +152,21 @@ fun DueWorkListScreen(
                 return@Column
             }
 
-            SegmentChips(
-                selected = state.segment,
-                counts = state.counts,
-                onSelect = viewModel::selectSegment,
-            )
             if (!state.surveyPrepEnabled) {
+                CountRail(
+                    cells = DueSegment.entries.map { segment ->
+                        CountCell(label = labelOf(segment), count = state.countOf(segment), color = segment.color())
+                    },
+                    selectedIndex = state.segment.ordinal,
+                    onSelect = { viewModel.selectSegment(DueSegment.entries[it]) },
+                    modifier = Modifier.padding(top = Dimens.SpacingS),
+                )
                 DueFilterBar(
                     state = state,
                     viewModel = viewModel,
                     onOpenSheet = { filterSheetOpen = true },
                 )
             }
-            HorizontalDivider()
 
             when {
                 state.surveyPrepEnabled -> SurveyPrepContent(
@@ -247,18 +251,15 @@ private fun DueTopBar(
     onToggleSurveyPrep: () -> Unit,
     onCopy: () -> Unit,
     onExportHtml: () -> Unit,
-    onOpenRounds: () -> Unit,
-    onOpenDeficiencies: () -> Unit,
+    onAddVessel: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    DeckWatchTopBar(
+    WorkTopBar(
         title = stringResource(R.string.due_title),
-        subtitle = state.vesselName.takeIf { it.isNotEmpty() },
+        onBack = null,
+        onAddVessel = onAddVessel,
         actions = {
-            IconButton(
-                onClick = onToggleSurveyPrep,
-                modifier = Modifier.heightIn(min = Dimens.TouchTargetMin),
-            ) {
+            IconButton(onClick = onToggleSurveyPrep, modifier = Modifier.size(Dimens.TouchTargetMin)) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.FactCheck,
                     contentDescription = stringResource(R.string.due_survey_prep),
@@ -269,17 +270,8 @@ private fun DueTopBar(
                     },
                 )
             }
-            IconButton(onClick = onCopy, modifier = Modifier.heightIn(min = Dimens.TouchTargetMin)) {
-                Icon(
-                    imageVector = Icons.Filled.ContentCopy,
-                    contentDescription = stringResource(R.string.due_copy_text),
-                )
-            }
             Box {
-                IconButton(
-                    onClick = { menuOpen = true },
-                    modifier = Modifier.heightIn(min = Dimens.TouchTargetMin),
-                ) {
+                IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(Dimens.TouchTargetMin)) {
                     Icon(
                         imageVector = Icons.Filled.MoreVert,
                         contentDescription = stringResource(R.string.due_more_actions),
@@ -287,24 +279,19 @@ private fun DueTopBar(
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
+                        text = { Text(stringResource(R.string.due_copy_text)) },
+                        leadingIcon = { Icon(Icons.Filled.ContentCopy, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            onCopy()
+                        },
+                    )
+                    DropdownMenuItem(
                         text = { Text(stringResource(R.string.due_export_html)) },
+                        leadingIcon = { Icon(Icons.Filled.Description, contentDescription = null) },
                         onClick = {
                             menuOpen = false
                             onExportHtml()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.due_open_rounds)) },
-                        onClick = {
-                            menuOpen = false
-                            onOpenRounds()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.due_open_deficiencies)) },
-                        onClick = {
-                            menuOpen = false
-                            onOpenDeficiencies()
                         },
                     )
                 }
@@ -313,28 +300,11 @@ private fun DueTopBar(
     )
 }
 
-@Composable
-private fun SegmentChips(
-    selected: DueSegment,
-    counts: Map<DueSegment, Int>,
-    onSelect: (DueSegment) -> Unit,
-) {
-    LazyRow(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = Dimens.SpacingM, vertical = Dimens.SpacingS),
-        horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingS),
-    ) {
-        items(DueSegment.entries.toList(), key = { it.name }) { segment ->
-            val count = counts[segment] ?: 0
-            FilterChip(
-                selected = segment == selected,
-                onClick = { onSelect(segment) },
-                label = { Text("${labelOf(segment)}  $count") },
-                shape = RoundedCornerShape(Dimens.ChipCorner),
-                modifier = Modifier.heightIn(min = Dimens.TouchTargetMin),
-            )
-        }
-    }
+/** The mark under a segment's count. Only the two that press on the officer today carry one. */
+private fun DueSegment.color(): Color? = when (this) {
+    DueSegment.OVERDUE -> ConditionColors.OutOfService
+    DueSegment.THIS_WEEK -> ConditionColors.Monitor
+    DueSegment.THIS_MONTH, DueSegment.BEFORE_SURVEY, DueSegment.PLANNED -> null
 }
 
 /** One active filter, as the row shows it: a word and the tap that removes it. */
@@ -501,12 +471,7 @@ private fun DueFilterSheet(state: DueUiState, viewModel: DueViewModel, onDismiss
                 ) {
                     Text(stringResource(R.string.due_filter_clear))
                 }
-                Button(
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = Dimens.TouchTargetPrimary),
-                ) {
+                PrimaryButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.due_filter_done))
                 }
             }
@@ -600,7 +565,7 @@ private fun DueRowList(
         )
         return
     }
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
+    LazyColumn(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         items(rows, key = { it.instanceId }) { row ->
             SwipeableDueRow(
                 row = row,
@@ -657,48 +622,11 @@ private fun SwipeableDueRow(
             }
         },
     ) {
-        DueListRow(row = row, onClick = { onOpenRow(row) })
+        // Opaque, so the action revealed by the swipe does not show through the row above it.
+        Surface(color = MaterialTheme.colorScheme.surface) {
+            JobRow(row = row, onClick = { onOpenRow(row) })
+        }
     }
-}
-
-/** One work-list line, on the shared row — symbol, monospace tag, meta line, day-delta chip. */
-@Composable
-private fun DueListRow(row: DueRow, onClick: () -> Unit) {
-    val turkish = isTurkishLocale()
-    val delta = deltaLabel(row.dayDelta)
-    val dueIso = Dates.formatIso(row.dueDate)
-    val semantics = stringResource(
-        R.string.due_row_semantics,
-        row.tag,
-        row.taskTitle.resolve(turkish),
-        dueIso,
-        delta,
-    )
-    val meta = listOf(dueIso, row.deckShortName, labelOf(row.performedBy))
-        .filter { it.isNotBlank() }
-        .joinToString(" · ")
-    DeckWatchListRow(
-        title = row.tag,
-        titleIsTag = true,
-        subtitle = "${row.taskTitle.resolve(turkish)}\n$meta",
-        onClick = onClick,
-        leading = { SymbolTile(symbolKey = row.symbolKey, size = SymbolSize) },
-        trailing = {
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(Dimens.SpacingXs),
-            ) {
-                DueDeltaChip(daysUntilDue = row.dayDelta, text = delta)
-                if (row.status == TaskStatus.SKIPPED) {
-                    TaskStatusChip(
-                        status = TaskStatus.SKIPPED,
-                        text = stringResource(R.string.due_deferred),
-                    )
-                }
-            }
-        },
-        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = semantics },
-    )
 }
 
 /**
@@ -754,10 +682,7 @@ private fun SurveyPrepContent(
                     title = entry.title.resolve(turkish),
                     subtitle = labelOf(entry.performedBy),
                     trailing = {
-                        StatusChip(
-                            text = stringResource(R.string.due_survey_count, entry.count),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        CountChip(text = stringResource(R.string.due_survey_count, entry.count))
                     },
                 )
             }
@@ -819,10 +744,7 @@ private fun LazyListScope.surveySection(
         SectionHeader(
             text = stringResource(title),
             trailing = {
-                StatusChip(
-                    text = rows.size.toString(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                CountChip(text = rows.size.toString())
             },
         )
     }
@@ -841,7 +763,7 @@ private fun LazyListScope.surveySection(
         }
     }
     items(rows, key = { "$title-${it.instanceId}" }) { row ->
-        DueListRow(row = row, onClick = { onOpenRow(row) })
+        JobRow(row = row, onClick = { onOpenRow(row) })
         HorizontalDivider()
     }
 }
@@ -867,5 +789,3 @@ private fun rememberExportLabels(segmentName: String): DueExportLabels = DueExpo
     emptyLabel = stringResource(R.string.insp_export_empty),
     performedByNames = PerformedBy.entries.associateWith { labelOf(it) },
 )
-
-private val SymbolSize = 40.dp

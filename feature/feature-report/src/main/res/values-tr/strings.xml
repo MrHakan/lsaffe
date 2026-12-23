@@ -87,7 +87,7 @@
     <string name="report_scope_full">Tam gemi yedeği</string>
     <string name="report_scope_full_desc">Her şey; yalnızca bu kapsam geri içe aktarılabilir.</string>
     <string name="report_scope_due">İş listesi</string>
-    <string name="report_scope_due_desc">Vade sekmesindeki mevcut süzgeç, basılabilir tablo olarak.</string>
+    <string name="report_scope_due_desc">İşler sekmesinde süzdüğünüz iş listesi, yazdırılabilir tablo olarak.</string>
     <string name="report_scope_round">Denetim turu raporu</string>
     <string name="report_scope_round_desc">Tek tur: kalemler, durumlar, şerhler, fotoğraflar, imza bloğu.</string>
     <string name="report_scope_deficiency">Eksiklik raporu</string>

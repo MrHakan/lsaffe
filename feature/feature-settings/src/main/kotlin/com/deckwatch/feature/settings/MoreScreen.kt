@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +53,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.deckwatch.core.designsystem.components.ConfirmDialog
 import com.deckwatch.core.designsystem.components.DeckWatchListRow
 import com.deckwatch.core.designsystem.components.DeckWatchTopBar
+import com.deckwatch.core.designsystem.components.GroupDivider
+import com.deckwatch.core.designsystem.components.ListGroup
 import com.deckwatch.core.designsystem.components.SectionHeader
 import com.deckwatch.core.designsystem.theme.Dimens
 import com.deckwatch.feature.settings.backup.BackupArchive
@@ -74,7 +75,8 @@ import com.deckwatch.feature.vessel.selector.VesselSelector
  * ### Why a plain sectioned list and no primary action
  *
  * DESIGN_OVERHAUL rule 1 allows a screen to have *no* primary action, and this one has none by
- * design: it is a launcher, not a task. Everything on it is a 56dp `DeckWatchListRow` with an icon
+ * design: it is a launcher, not a task. Everything on it is a 56dp `DeckWatchListRow` with an icon,
+ * grouped onto one sheet per subject,
  * and one line of description, because an officer who is looking for "the thing that makes the
  * file I send the Chief Officer" should not have to know that it is called an export.
  *
@@ -89,6 +91,7 @@ import com.deckwatch.feature.vessel.selector.VesselSelector
 @Composable
 fun MoreScreen(
     modifier: Modifier = Modifier,
+    onAddVessel: () -> Unit = {},
     onOpenVesselManager: () -> Unit = {},
     onOpenDeckManager: () -> Unit = {},
     onOpenCategories: () -> Unit = {},
@@ -132,7 +135,7 @@ fun MoreScreen(
         topBar = {
             DeckWatchTopBar(
                 title = stringResource(R.string.more_title),
-                actions = { VesselSelector() },
+                titleContent = { VesselSelector(onAddVessel = onAddVessel) },
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -152,152 +155,146 @@ fun MoreScreen(
                     }
                 }
 
-                item { SectionHeader(stringResource(R.string.more_section_vessel)) }
                 item {
-                    MoreRow(
-                        Icons.Filled.DirectionsBoat,
-                        R.string.more_vessel_manager,
-                        R.string.more_vessel_manager_desc,
-                        onOpenVesselManager,
-                    )
+                    SectionHeader(stringResource(R.string.more_section_vessel))
+                    ListGroup {
+                        MoreRow(
+                            Icons.Filled.DirectionsBoat,
+                            R.string.more_vessel_manager,
+                            R.string.more_vessel_manager_desc,
+                            onOpenVesselManager,
+                        )
+                        GroupDivider()
+                        MoreRow(
+                            Icons.Filled.Layers,
+                            R.string.more_decks_zones,
+                            R.string.more_decks_zones_desc,
+                            onOpenDeckManager,
+                        )
+                        GroupDivider()
+                        MoreRow(
+                            Icons.Filled.Category,
+                            R.string.more_categories,
+                            R.string.more_categories_desc,
+                            onOpenCategories,
+                        )
+                    }
                 }
                 item {
-                    MoreRow(
-                        Icons.Filled.Layers,
-                        R.string.more_decks_zones,
-                        R.string.more_decks_zones_desc,
-                        onOpenDeckManager,
-                    )
-                }
-                item {
-                    MoreRow(
-                        Icons.Filled.Category,
-                        R.string.more_categories,
-                        R.string.more_categories_desc,
-                        onOpenCategories,
-                    )
-                }
-                item { HorizontalDivider() }
-
-                item { SectionHeader(stringResource(R.string.more_section_reports)) }
-                item {
-                    MoreRow(
-                        Icons.Filled.Description,
-                        R.string.more_reports,
-                        R.string.more_reports_desc,
-                        onOpenReports,
-                    )
-                }
-                item {
-                    MoreRow(
-                        Icons.Filled.FileDownload,
-                        R.string.more_import,
-                        R.string.more_import_desc,
-                        onOpenImport,
-                    )
-                }
-                item {
-                    MoreRow(
-                        icon = Icons.Filled.Share,
-                        titleRes = R.string.more_share_last,
-                        descriptionRes = if (state.hasLastReport) {
-                            R.string.more_share_last_desc
-                        } else {
-                            R.string.more_share_last_none
-                        },
-                        onClick = {
-                            if (onShareLastReport != null) {
-                                onShareLastReport()
+                    SectionHeader(stringResource(R.string.more_section_reports))
+                    ListGroup {
+                        MoreRow(
+                            Icons.Filled.Description,
+                            R.string.more_reports,
+                            R.string.more_reports_desc,
+                            onOpenReports,
+                        )
+                        GroupDivider()
+                        MoreRow(
+                            Icons.Filled.FileDownload,
+                            R.string.more_import,
+                            R.string.more_import_desc,
+                            onOpenImport,
+                        )
+                        GroupDivider()
+                        MoreRow(
+                            icon = Icons.Filled.Share,
+                            titleRes = R.string.more_share_last,
+                            descriptionRes = if (state.hasLastReport) {
+                                R.string.more_share_last_desc
                             } else {
-                                viewModel.shareLastReport()?.let { intent ->
-                                    (context.findActivity() ?: context).startActivity(intent)
+                                R.string.more_share_last_none
+                            },
+                            onClick = {
+                                if (onShareLastReport != null) {
+                                    onShareLastReport()
+                                } else {
+                                    viewModel.shareLastReport()?.let { intent ->
+                                        (context.findActivity() ?: context).startActivity(intent)
+                                    }
                                 }
-                            }
-                        },
-                    )
-                }
-                item { HorizontalDivider() }
-
-                item { SectionHeader(stringResource(R.string.more_section_data)) }
-                item {
-                    MoreRow(
-                        icon = Icons.Filled.Backup,
-                        titleRes = R.string.more_backup_now,
-                        descriptionRes = R.string.more_backup_now_desc,
-                        onClick = { askBackupPassphrase = true },
-                        enabled = state.busy == null,
-                        busy = state.busy == MoreBusy.BACKUP,
-                    )
+                            },
+                        )
+                    }
                 }
                 item {
-                    MoreRow(
-                        icon = Icons.Filled.Restore,
-                        titleRes = R.string.more_restore,
-                        descriptionRes = R.string.more_restore_desc,
-                        onClick = { confirm = MoreConfirm.RESTORE },
-                        enabled = state.busy == null,
-                        busy = state.busy == MoreBusy.RESTORE,
-                    )
-                }
-                item {
-                    MoreRow(
-                        icon = Icons.Filled.Science,
-                        titleRes = if (state.demoInstalled) {
-                            R.string.more_demo_remove
-                        } else {
-                            R.string.more_demo_load
-                        },
-                        descriptionRes = if (state.demoInstalled) {
-                            R.string.more_demo_remove_desc
-                        } else {
-                            R.string.more_demo_load_desc
-                        },
-                        onClick = {
-                            confirm = if (state.demoInstalled) MoreConfirm.DEMO_REMOVE else MoreConfirm.DEMO_INSTALL
-                        },
-                        enabled = state.busy == null,
-                        busy = state.busy == MoreBusy.DEMO_INSTALL || state.busy == MoreBusy.DEMO_REMOVE,
-                    )
-                }
-                item {
-                    val folder = state.autoBackupFolder
-                    DeckWatchListRow(
-                        title = stringResource(R.string.more_auto_backup_folder),
-                        subtitle = if (folder == null) {
-                            stringResource(R.string.more_auto_backup_folder_none)
-                        } else {
-                            stringResource(
-                                R.string.more_auto_backup_folder_set,
-                                folder,
-                                BackupManager.AUTO_BACKUP_KEEP,
-                            )
-                        },
-                        leading = { RowIcon(Icons.Filled.Folder) },
-                        onClick = { pickFolder.launch(null) },
-                        trailing = if (folder == null) {
-                            null
-                        } else {
-                            {
-                                TextButton(onClick = viewModel::clearAutoBackupFolder) {
-                                    Text(stringResource(R.string.backup_folder_clear))
+                    SectionHeader(stringResource(R.string.more_section_data))
+                    ListGroup {
+                        MoreRow(
+                            icon = Icons.Filled.Backup,
+                            titleRes = R.string.more_backup_now,
+                            descriptionRes = R.string.more_backup_now_desc,
+                            onClick = { askBackupPassphrase = true },
+                            enabled = state.busy == null,
+                            busy = state.busy == MoreBusy.BACKUP,
+                        )
+                        GroupDivider()
+                        MoreRow(
+                            icon = Icons.Filled.Restore,
+                            titleRes = R.string.more_restore,
+                            descriptionRes = R.string.more_restore_desc,
+                            onClick = { confirm = MoreConfirm.RESTORE },
+                            enabled = state.busy == null,
+                            busy = state.busy == MoreBusy.RESTORE,
+                        )
+                        GroupDivider()
+                        MoreRow(
+                            icon = Icons.Filled.Science,
+                            titleRes = if (state.demoInstalled) {
+                                R.string.more_demo_remove
+                            } else {
+                                R.string.more_demo_load
+                            },
+                            descriptionRes = if (state.demoInstalled) {
+                                R.string.more_demo_remove_desc
+                            } else {
+                                R.string.more_demo_load_desc
+                            },
+                            onClick = {
+                                confirm = if (state.demoInstalled) MoreConfirm.DEMO_REMOVE else MoreConfirm.DEMO_INSTALL
+                            },
+                            enabled = state.busy == null,
+                            busy = state.busy == MoreBusy.DEMO_INSTALL || state.busy == MoreBusy.DEMO_REMOVE,
+                        )
+                        GroupDivider()
+                        val folder = state.autoBackupFolder
+                        DeckWatchListRow(
+                            title = stringResource(R.string.more_auto_backup_folder),
+                            subtitle = if (folder == null) {
+                                stringResource(R.string.more_auto_backup_folder_none)
+                            } else {
+                                stringResource(
+                                    R.string.more_auto_backup_folder_set,
+                                    folder,
+                                    BackupManager.AUTO_BACKUP_KEEP,
+                                )
+                            },
+                            leading = { RowIcon(Icons.Filled.Folder) },
+                            onClick = { pickFolder.launch(null) },
+                            trailing = if (folder == null) {
+                                null
+                            } else {
+                                {
+                                    TextButton(onClick = viewModel::clearAutoBackupFolder) {
+                                        Text(stringResource(R.string.backup_folder_clear))
+                                    }
                                 }
-                            }
-                        },
-                    )
-                }
-                item { HorizontalDivider() }
-
-                item { SectionHeader(stringResource(R.string.more_section_app)) }
-                item {
-                    MoreRow(
-                        Icons.Filled.Settings,
-                        R.string.more_settings,
-                        R.string.more_settings_desc,
-                        onOpenSettings,
-                    )
+                            },
+                        )
+                    }
                 }
                 item {
-                    MoreRow(Icons.Filled.Info, R.string.more_about, R.string.more_about_desc, onOpenAbout)
+                    SectionHeader(stringResource(R.string.more_section_app))
+                    ListGroup {
+                        MoreRow(
+                            Icons.Filled.Settings,
+                            R.string.more_settings,
+                            R.string.more_settings_desc,
+                            onOpenSettings,
+                        )
+                        GroupDivider()
+                        MoreRow(Icons.Filled.Info, R.string.more_about, R.string.more_about_desc, onOpenAbout)
+                    }
                 }
                 item {
                     // Keeps the last row clear of the bottom navigation bar.

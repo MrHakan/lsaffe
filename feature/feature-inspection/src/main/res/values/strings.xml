@@ -18,6 +18,8 @@
     <string name="due_delta_late">%1$d d late</string>
     <string name="due_delta_today">due today</string>
     <string name="due_delta_ahead">in %1$d d</string>
+    <string name="due_delta_window">%1$d d left</string>
+    <string name="due_no_record">No record</string>
     <string name="due_deferred">Deferred</string>
 
     <!-- Row action sheet -->
@@ -101,6 +103,12 @@
     <string name="round_run_remark">Remark</string>
     <string name="round_run_skip">Skip</string>
     <string name="round_run_finish">Finish round</string>
+    <string name="round_run_finish_early_title">Finish with items unchecked?</string>
+    <plurals name="round_run_finish_early_body">
+        <item quantity="one">%1$d item has not been checked. It stays ungraded in the record.</item>
+        <item quantity="other">%1$d items have not been checked. They stay ungraded in the record.</item>
+    </plurals>
+    <string name="round_run_keep_checking">Keep checking</string>
     <string name="round_run_all_checked">Every item is checked. Finish the round to record it.</string>
     <string name="round_run_previous">Previous</string>
     <string name="round_run_condition">Condition</string>
@@ -188,4 +196,45 @@
     <string name="insp_export_col_by">BY WHOM</string>
     <string name="insp_export_total">Total</string>
     <string name="insp_export_empty">Nothing to list.</string>
+
+    <!-- Today -->
+    <string name="today_title">Today</string>
+    <plurals name="today_headline_late">
+        <item quantity="one">%1$d job is late</item>
+        <item quantity="other">%1$d jobs are late</item>
+    </plurals>
+    <string name="today_headline_clear">Nothing is late</string>
+    <plurals name="today_headline_week">
+        <item quantity="one">%1$d more is due within seven days</item>
+        <item quantity="other">%1$d more are due within seven days</item>
+    </plurals>
+    <plurals name="today_headline_unrecorded">
+        <item quantity="one">%1$d of them has never been recorded</item>
+        <item quantity="other">%1$d of them have never been recorded</item>
+    </plurals>
+    <string name="today_headline_week_none">Nothing else falls due within seven days</string>
+    <string name="today_no_vessel">Add your ship and this page tells you what it needs every time you come on watch.</string>
+    <string name="today_create_vessel">Add vessel</string>
+    <string name="today_no_equipment">No equipment on the register yet. Place the first item on a deck and its schedule follows.</string>
+    <string name="today_open_vessel">Open the vessel</string>
+    <string name="today_start_round">Start a round</string>
+    <string name="today_continue_round">Continue round</string>
+    <string name="today_late">Late</string>
+    <string name="today_week">Next seven days</string>
+    <string name="today_next">Next job</string>
+    <string name="today_deficiencies">Open deficiencies</string>
+    <string name="today_certificate">Survey</string>
+    <string name="today_certificate_name">Safety Equipment Certificate</string>
+    <string name="today_certificate_expiry">Expires %1$s</string>
+    <string name="today_certificate_expired">Expired</string>
+    <plurals name="today_certificate_days">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <string name="today_see_all">See all %1$d</string>
+    <string name="today_profile_summary">Ship in profile, %1$d decks, %2$d items, %3$d need attention</string>
+    <string name="today_profile_deck">%1$s, %2$d need attention</string>
+
+    <!-- Work tab pages -->
+    <string name="work_tab_jobs">Jobs</string>
 </resources>

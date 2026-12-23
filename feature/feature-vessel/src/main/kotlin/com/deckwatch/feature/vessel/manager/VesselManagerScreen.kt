@@ -2,6 +2,7 @@ package com.deckwatch.feature.vessel.manager
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
@@ -16,7 +17,6 @@ import androidx.compose.material.icons.filled.DirectionsBoat
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +41,7 @@ import com.deckwatch.core.designsystem.components.ConfirmDialog
 import com.deckwatch.core.designsystem.components.DeckWatchListRow
 import com.deckwatch.core.designsystem.components.DeckWatchTopBar
 import com.deckwatch.core.designsystem.components.EmptyState
+import com.deckwatch.core.designsystem.components.PrimaryFab
 import com.deckwatch.core.designsystem.components.StatusChip
 import com.deckwatch.core.designsystem.theme.ConditionColors
 import com.deckwatch.core.designsystem.theme.DeckWatchTheme
@@ -136,15 +137,11 @@ internal fun VesselManagerContent(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
+            PrimaryFab(
+                text = stringResource(R.string.vessel_manager_add),
+                icon = Icons.Filled.Add,
                 onClick = onAdd,
-                modifier = Modifier.size(Dimens.TouchTargetPrimary),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = stringResource(R.string.vessel_manager_add),
-                )
-            }
+            )
         },
     ) { padding ->
         if (state.isEmpty) {
@@ -157,7 +154,7 @@ internal fun VesselManagerContent(
                 modifier = Modifier.padding(padding),
             )
         } else {
-            LazyColumn(modifier = Modifier.padding(padding).fillMaxSize()) {
+            LazyColumn(modifier = Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(bottom = Dimens.FabClearance)) {
                 items(items = state.vessels, key = { it.id }) { row ->
                     VesselRowItem(
                         row = row,

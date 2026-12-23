@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.deckwatch.app.AppStartup
 import com.deckwatch.core.datastore.UserPreferences
 import com.deckwatch.core.datastore.UserPreferencesRepository
+import com.deckwatch.core.model.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -13,7 +15,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * The app shell's own state: the settings that decide the theme and the density, whether onboarding
@@ -59,6 +60,19 @@ class AppViewModel @Inject constructor(
      */
     fun onDisclaimerAccepted() {
         viewModelScope.launch { preferencesRepository.setDisclaimerAccepted(true) }
+    }
+
+    /**
+     * The one-tap theme switch on Today — §14.
+     *
+     * Picking a theme by hand turns the automatic schedule off. Leaving it on would let the clock
+     * overrule the tap: Bridge chosen at 17:00 for an early dusk would still have shown Day.
+     */
+    fun onThemeChange(mode: ThemeMode) {
+        viewModelScope.launch {
+            preferencesRepository.setThemeFollowSchedule(false)
+            preferencesRepository.setThemeMode(mode)
+        }
     }
 
     init {

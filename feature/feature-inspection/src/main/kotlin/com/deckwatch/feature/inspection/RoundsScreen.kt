@@ -3,6 +3,7 @@ package com.deckwatch.feature.inspection
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,9 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -40,9 +39,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.deckwatch.core.common.Dates
+import com.deckwatch.core.designsystem.components.CountChip
 import com.deckwatch.core.designsystem.components.DeckWatchListRow
-import com.deckwatch.core.designsystem.components.DeckWatchTopBar
 import com.deckwatch.core.designsystem.components.EmptyState
+import com.deckwatch.core.designsystem.components.PrimaryFab
 import com.deckwatch.core.designsystem.components.StatusChip
 import com.deckwatch.core.designsystem.theme.ConditionColors
 import com.deckwatch.core.designsystem.theme.Dimens
@@ -54,11 +54,20 @@ import com.deckwatch.core.model.Round
  * One primary action: "Start round" (DESIGN_OVERHAUL rule 1). Starting a round materialises it from
  * a bundled template (§19 (5)) and drops straight into the run screen, because the officer taps
  * "start" while already standing at the first item.
+ *
+ * @param onBack null while the screen is a page of the Work tab, which has nothing to go back to.
+ * @param openRoundId resume this round straight away — the "Continue" button on Today.
+ * @param startNew open the template picker straight away — the "Start" button on Today.
+ * @param tabs the Work tab's page switcher, drawn under the bar.
  */
 @Composable
 fun RoundsScreen(
-    onBack: () -> Unit = {},
+    onBack: (() -> Unit)? = {},
     modifier: Modifier = Modifier,
+    openRoundId: String? = null,
+    startNew: Boolean = false,
+    onAddVessel: () -> Unit = {},
+    tabs: @Composable () -> Unit = {},
     viewModel: RoundsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -66,8 +75,8 @@ fun RoundsScreen(
     val turkish = isTurkishLocale()
     LaunchedEffect(turkish) { viewModel.setTurkish(turkish) }
 
-    var runningRoundId by rememberSaveable { mutableStateOf<String?>(null) }
-    var pickerOpen by rememberSaveable { mutableStateOf(false) }
+    var runningRoundId by rememberSaveable { mutableStateOf(openRoundId) }
+    var pickerOpen by rememberSaveable { mutableStateOf(startNew) }
     val snackbarHostState = remember { SnackbarHostState() }
     val noMatchMessage = stringResource(R.string.rounds_no_matching_equipment)
 
@@ -91,7 +100,8 @@ fun RoundsScreen(
     if (activeRound != null) {
         RoundRunScreen(
             roundId = activeRound,
-            onBack = { runningRoundId = null },
+            // Opened straight into a round from Today, back goes to Today; otherwise to the history.
+            onBack = { if (openRoundId != null && onBack != null) onBack() else runningRoundId = null },
             modifier = modifier,
         )
         return
@@ -101,25 +111,28 @@ fun RoundsScreen(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            DeckWatchTopBar(
+            WorkTopBar(
                 title = stringResource(R.string.rounds_title),
                 onBack = onBack,
-                backContentDescription = stringResource(R.string.insp_action_back),
+                onAddVessel = onAddVessel,
             )
         },
         floatingActionButton = {
-            if (state.hasVessel) {
-                ExtendedFloatingActionButton(
+            // The empty state carries the same button; two of them would be two primary actions.
+            if (state.hasVessel && state.rounds.isNotEmpty()) {
+                PrimaryFab(
+                    text = stringResource(R.string.rounds_start),
+                    icon = Icons.Filled.PlayArrow,
                     onClick = { pickerOpen = true },
-                    icon = { Icon(Icons.Filled.PlayArrow, contentDescription = null) },
-                    text = { Text(stringResource(R.string.rounds_start)) },
-                    modifier = Modifier.heightIn(min = Dimens.TouchTargetPrimary),
                 )
             }
         },
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+            tabs()
             when {
+                state.loading -> Unit
+
                 !state.hasVessel -> EmptyState(
                     icon = Icons.Filled.PlayArrow,
                     title = stringResource(R.string.due_no_vessel_title),
@@ -134,7 +147,10 @@ fun RoundsScreen(
                     onAction = { pickerOpen = true },
                 )
 
-                else -> LazyColumn(modifier = Modifier.fillMaxSize()) {
+                else -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = Dimens.SpacingS, bottom = Dimens.FabClearance),
+                ) {
                     items(state.rounds, key = { it.id }) { round ->
                         RoundHistoryRow(
                             round = round,
@@ -147,7 +163,8 @@ fun RoundsScreen(
         }
     }
 
-    if (pickerOpen) {
+    // Waits for the catalogue: opened from Today, the picker would otherwise come up empty.
+    if (pickerOpen && !state.loading) {
         StartRoundDialog(
             templates = state.templates,
             onDismiss = { pickerOpen = false },
@@ -196,6 +213,8 @@ private fun RoundHistoryRow(round: Round, onClick: () -> Unit) {
         )
         LinearProgressIndicator(
             progress = { progress },
+            trackColor = MaterialTheme.colorScheme.secondaryContainer,
+            drawStopIndicator = {},
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = Dimens.SpacingL, vertical = Dimens.SpacingXs),
@@ -248,10 +267,7 @@ private fun StartRoundDialog(
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f),
                         )
-                        StatusChip(
-                            text = stringResource(R.string.rounds_template_matches, option.matchCount),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        CountChip(text = stringResource(R.string.rounds_template_matches, option.matchCount))
                     }
                 }
                 DialogField(

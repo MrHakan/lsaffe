@@ -42,12 +42,25 @@ class HtmlReportRendererTest {
         assertThat(html).doesNotContain("src=\"http")
     }
 
+    /** A surveyor has never seen the database. The embedded payload keeps the codes; the page does not. */
+    @Test
+    fun `no enum constant reaches the page`() {
+        val html = render(ExportScope.DUE_LIST, ReportFixtures.payload(ExportScope.DUE_LIST, dueList = ReportFixtures.dueRequest())) +
+            render(ExportScope.PSC_SURVEY_PACK)
+        val page = html.replace(Regex("<script.*?</script>", RegexOption.DOT_MATCHES_ALL), "")
+        for (code in listOf("MARSHALL_ISLANDS", "BULK_CARRIER", "IN_SERVICE", "IN SERVICE", "OVERDUE", "SHIP_STAFF")) {
+            assertThat(page).doesNotContain(code)
+        }
+        assertThat(page).contains("In service")
+    }
+
     @Test
     fun `the header block states vessel, IMO, flag, class, type, timestamp and app version`() {
         val html = render()
         assertThat(html).contains("MV Example")
         assertThat(html).contains("9074729")
-        assertThat(html).contains("MARSHALL_ISLANDS")
+        assertThat(html).contains("<b>Marshall islands</b>")
+        assertThat(html).contains("<b>Bulk carrier</b>")
         assertThat(html).contains("DNV")
         assertThat(html).contains("1.0.0 (1)")
         assertThat(html).contains("Full vessel backup")

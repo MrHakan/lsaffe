@@ -3,6 +3,7 @@ package com.deckwatch.feature.inspection
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.deckwatch.core.common.Dates
+import com.deckwatch.core.common.due.EquipmentTask
 import com.deckwatch.core.common.repository.EquipmentRepository
 import com.deckwatch.core.common.repository.MaintenanceRepository
 import com.deckwatch.core.common.repository.ReferenceRepository
@@ -20,6 +21,7 @@ import com.deckwatch.core.model.TaskStatus
 import com.deckwatch.core.model.Vessel
 import com.deckwatch.core.model.Zone
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,7 +35,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * The Due tab — a work list, not a dashboard (§12).
@@ -73,7 +74,8 @@ class DueViewModel(
         clock = Dates::nowMillis,
     )
 
-    private val segmentState = MutableStateFlow(DueSegment.OVERDUE)
+    /** Null until the officer picks one: the list then opens on the most urgent segment with work in it. */
+    private val segmentState = MutableStateFlow<DueSegment?>(null)
     private val filterState = MutableStateFlow(DueFilters())
     private val surveyPrepState = MutableStateFlow(false)
 
@@ -111,8 +113,9 @@ class DueViewModel(
                 maintenanceRepository.observeOpenInstancesForVessel(vessel.id),
                 maintenanceRepository.observeTaskDefinitions(),
                 referenceRepository.observeEquipmentTypes(),
-            ) { equipment, instances, definitions, types ->
-                WorkData(equipment, instances, definitions, types)
+                maintenanceRepository.observeCompletedTasks(vessel.id),
+            ) { equipment, instances, definitions, types, completed ->
+                WorkData(equipment, instances, definitions, types, completed)
             }
         }
     }
@@ -284,37 +287,16 @@ class DueViewModel(
         val todayEpochDay = today()
         instanceCache.value = work.instances.associateBy { it.id }
 
-        val decksById = context.decks.associateBy { it.id }
-        val equipmentById = work.equipment.associateBy { it.id }
-        val definitionsByKey = work.definitions.associateBy { it.key }
-        val typesByKey = work.types.associateBy { it.typeKey }
-        val certExpiry = context.vessel?.safetyEquipmentCertExpiry
-
-        val rows = work.instances.mapNotNull { instance ->
-            val equipment = equipmentById[instance.equipmentId] ?: return@mapNotNull null
-            val definition = definitionsByKey[instance.taskKey]
-            val type = typesByKey[equipment.typeKey]
-            val deck = equipment.deckId?.let(decksById::get)
-            DueRow(
-                instanceId = instance.id,
-                equipmentId = equipment.id,
-                tag = equipment.tag,
-                symbolKey = equipment.symbolKey,
-                deckId = equipment.deckId,
-                deckShortName = deck.shortName(),
-                zoneId = equipment.zoneId,
-                taskKey = instance.taskKey,
-                taskTitle = definition?.title() ?: LocalisedText(instance.taskKey),
-                equipmentTypeName = type?.let { LocalisedText(it.nameEn, it.nameTr) } ?: LocalisedText.Empty,
-                dueDate = instance.dueDate,
-                dayDelta = instance.dueDate - todayEpochDay,
-                status = instance.status,
-                performedBy = definition?.performedBy ?: PerformedBy.SHIP_STAFF,
-                condition = equipment.condition,
-                group = type?.group ?: EquipmentGroup.OTHER,
-                segment = DueBucketing.segmentOf(instance, todayEpochDay, certExpiry),
-            )
-        }
+        val rows = DueProjection.rows(
+            instances = work.instances,
+            equipment = work.equipment,
+            decks = context.decks,
+            definitions = work.definitions,
+            types = work.types,
+            completed = work.completed,
+            todayEpochDay = todayEpochDay,
+            certExpiry = context.vessel?.safetyEquipmentCertExpiry,
+        )
 
         return DueSnapshot(
             vessel = context.vessel,
@@ -334,7 +316,7 @@ class DueViewModel(
     private fun project(
         snapshot: DueSnapshot,
         filters: DueFilters,
-        segment: DueSegment,
+        chosenSegment: DueSegment?,
         surveyPrepEnabled: Boolean,
         membership: Map<String, Set<String>>,
     ): DueUiState {
@@ -342,6 +324,12 @@ class DueViewModel(
             DueBucketing.applyFilters(snapshot.rows, filters, membership),
         )
         val certExpiry = snapshot.vessel?.safetyEquipmentCertExpiry
+        val counts = DueBucketing.countBySegment(filtered)
+        // Opening on an empty Overdue list told an officer with everything in date "nothing in this
+        // segment". Falling through to the next segment with work answers what they came to ask.
+        val segment = chosenSegment
+            ?: DueSegment.entries.firstOrNull { (counts[it] ?: 0) > 0 }
+            ?: DueSegment.OVERDUE
         return DueUiState(
             loading = false,
             vesselName = snapshot.vessel?.name.orEmpty(),
@@ -351,7 +339,7 @@ class DueViewModel(
             segment = segment,
             filters = filters,
             options = snapshot.options,
-            counts = DueBucketing.countBySegment(filtered),
+            counts = counts,
             rows = filtered.filter { it.segment == segment },
             surveyPrepEnabled = surveyPrepEnabled,
             surveyPrep = certExpiry
@@ -388,6 +376,7 @@ class DueViewModel(
         val instances: List<TaskInstance> = emptyList(),
         val definitions: List<TaskDefinition> = emptyList(),
         val types: List<EquipmentType> = emptyList(),
+        val completed: Set<EquipmentTask> = emptySet(),
     )
 
     private data class DueSnapshot(

@@ -47,4 +47,24 @@ class TagSuggestionTest {
         assertThat(TagSuggestion.increment("LB PORT", 1)).isEqualTo("LB PORT-2")
         assertThat(TagSuggestion.increment("LB PORT", 2)).isEqualTo("LB PORT-3")
     }
+
+    @Test
+    fun `the officer's own format is followed`() {
+        assertThat(TagSuggestion.pattern("{DECK}/{PREFIX}{NNN}", "FE", "ud").format(8)).isEqualTo("UD/FE008")
+        assertThat(TagSuggestion.pattern("{PREFIX}-{DECK}-{NN}", "FE", "UD").format(8)).isEqualTo("FE-UD-08")
+    }
+
+    @Test
+    fun `an item with no deck drops the deck and its separator from the format`() {
+        assertThat(TagSuggestion.pattern("{PREFIX}-{DECK}-{NN}", "FE", null).format(1)).isEqualTo("FE-01")
+        assertThat(TagSuggestion.pattern("{DECK}/{PREFIX}{NNN}", "FE", "").format(1)).isEqualTo("FE001")
+    }
+
+    @Test
+    fun `a format that cannot be numbered falls back to the standard one`() {
+        // The next free number is read off the end of existing tags, so it has to be at the end.
+        for (format in listOf("", "{PREFIX}", "{NN}-{PREFIX}", "{PREFIX}-{NN}-A")) {
+            assertThat(TagSuggestion.pattern(format, "FE", "UD").format(3)).isEqualTo("FE-UD-03")
+        }
+    }
 }

@@ -9,6 +9,8 @@ import com.deckwatch.core.model.Deck
 import com.deckwatch.core.model.Round
 import com.deckwatch.core.model.Vessel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.File
+import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -24,8 +26,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.File
-import javax.inject.Inject
 
 /** Where the export screen is in its one long-running job — DESIGN_OVERHAUL rule 10. */
 sealed interface ExportPhase {
@@ -37,6 +37,8 @@ sealed interface ExportPhase {
 
 /** Everything `ReportsScreen` draws. */
 data class ReportsUiState(
+    /** True until the first read lands, so the screen does not claim there is no vessel meanwhile. */
+    val loading: Boolean = true,
     val vessel: Vessel? = null,
     val decks: List<Deck> = emptyList(),
     val rounds: List<Round> = emptyList(),
@@ -92,13 +94,16 @@ class ReportsViewModel @Inject constructor(
         .flatMapLatest { id -> if (id == null) flowOf(emptyList()) else inspectionRepository.observeRounds(id) }
 
     val uiState: StateFlow<ReportsUiState> = combine(
-        combine(vessel, decks, rounds) { vessel, decks, rounds -> Triple(vessel, decks, rounds) },
+        combine(vesselRepository.observeActiveVessel(), decks, rounds) { vessel, decks, rounds ->
+            Triple(vessel, decks, rounds)
+        },
         options,
         combine(estimate, estimating) { bytes, busy -> bytes to busy },
         phase,
         lastReport,
     ) { (vessel, decks, rounds), currentOptions, (bytes, busy), currentPhase, last ->
         ReportsUiState(
+            loading = false,
             vessel = vessel,
             decks = decks,
             rounds = rounds,

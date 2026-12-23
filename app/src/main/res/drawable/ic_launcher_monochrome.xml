@@ -1,23 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The themed-icon layer (Android 13+). Same three decks as the foreground, flattened to one colour
-  because the system tints this layer itself; the deck surfaces are drawn as outlines so the stack
-  still reads when everything is a single hue.
+  The themed-icon layer (Android 13+): the same ship in one colour, because the system tints this layer
+  itself. The marked item is cut out of the hull so it survives the loss of its colour.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
-    android:viewportHeight="108"
-    android:tint="#000000">
+    android:viewportHeight="108">
 
     <path
         android:fillColor="#000000"
-        android:pathData="M54,58 L80,70 L54,82 L28,70 Z M54,64 L67,70 L54,76 L41,70 Z" />
+        android:fillType="evenOdd"
+        android:pathData="M27,53 H84 C81,62 78,69 74,75 H36 C30,75 27,72 27,66 Z M63,57.5 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0 M61,64.5 H65 V71 H61 Z" />
     <path
         android:fillColor="#000000"
-        android:pathData="M54,40 L80,52 L54,64 L28,52 Z M54,46 L67,52 L54,58 L41,52 Z" />
+        android:pathData="M38,42 H63 V51 H38 Z" />
     <path
         android:fillColor="#000000"
-        android:pathData="M54,22 L80,34 L54,46 L28,34 Z" />
+        android:pathData="M43,31 H57 V40 H43 Z" />
 </vector>

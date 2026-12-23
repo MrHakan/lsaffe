@@ -4,17 +4,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.deckwatch.core.common.repository.ReferenceRepository
 import com.deckwatch.core.model.EquipmentType
-import com.deckwatch.core.model.UserNote
 import com.deckwatch.core.model.RegulationCard
 import com.deckwatch.core.model.RegulationSection
+import com.deckwatch.core.model.UserNote
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import javax.inject.Inject
 
 /** Unified offline search across regulations, bilingual equipment guides and personal notes. */
 data class NotesHomeUiState(
@@ -32,6 +32,14 @@ data class NotesHomeUiState(
 
     fun countFor(section: RegulationSection): Int = sectionCounts[section] ?: 0
 }
+
+/**
+ * A card that records which edition of a book is current rather than stating a rule.
+ *
+ * These have a list of their own. Filed under SOLAS they came first, so the section opened on the
+ * IAMSAR Manual's edition number instead of on SOLAS.
+ */
+internal val RegulationCard.isPublication: Boolean get() = refKey.startsWith("IMO_PUBLICATION_")
 
 @HiltViewModel
 class NotesHomeViewModel @Inject constructor(
@@ -52,7 +60,7 @@ class NotesHomeViewModel @Inject constructor(
         fun matches(vararg text: String) = searching && text.any { it.contains(needle, ignoreCase = true) }
         NotesHomeUiState(
             sectionCounts = RegulationSection.entries.associateWith { section ->
-                if (section == RegulationSection.MY_NOTES) notes.size else cards.count { it.section == section }
+                if (section == RegulationSection.MY_NOTES) notes.size else cards.count { it.section == section && !it.isPublication }
             },
             equipmentTypeCount = types.size,
             query = currentQuery,
@@ -64,7 +72,7 @@ class NotesHomeViewModel @Inject constructor(
                     it.technicalNotes.joinToString(" ") { note -> note.heading + " " + note.bullets.joinToString(" ") })
             },
             noteResults = notes.filter { matches(it.title, it.body, it.folder) }.sortedByDescending { it.updatedAt },
-            publications = cards.filter { it.refKey.startsWith("IMO_PUBLICATION_") },
+            publications = cards.filter { it.isPublication },
         )
     }.stateIn(
         scope = viewModelScope,

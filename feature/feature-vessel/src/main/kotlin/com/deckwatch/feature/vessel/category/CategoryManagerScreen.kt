@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,7 +21,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,6 +50,7 @@ import com.deckwatch.core.designsystem.components.ConfirmDialog
 import com.deckwatch.core.designsystem.components.DeckWatchListRow
 import com.deckwatch.core.designsystem.components.DeckWatchTopBar
 import com.deckwatch.core.designsystem.components.EmptyState
+import com.deckwatch.core.designsystem.components.PrimaryFab
 import com.deckwatch.core.designsystem.theme.DeckWatchTheme
 import com.deckwatch.core.designsystem.theme.Dimens
 import com.deckwatch.core.model.Category
@@ -137,12 +138,11 @@ internal fun CategoryManagerContent(
                 )
             },
             floatingActionButton = {
-                FloatingActionButton(onClick = onAdd, modifier = Modifier.size(Dimens.TouchTargetPrimary)) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = stringResource(R.string.category_manager_add),
-                    )
-                }
+                PrimaryFab(
+                    text = stringResource(R.string.category_manager_add),
+                    icon = Icons.Filled.Add,
+                    onClick = onAdd,
+                )
             },
         ) { padding ->
             if (state.isEmpty) {
@@ -155,7 +155,7 @@ internal fun CategoryManagerContent(
                     modifier = Modifier.padding(padding),
                 )
             } else {
-                LazyColumn(modifier = Modifier.padding(padding).fillMaxSize()) {
+                LazyColumn(modifier = Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(bottom = Dimens.FabClearance)) {
                     items(items = state.categories, key = { it.id }) { category ->
                         CategoryRowItem(
                             category = category,
