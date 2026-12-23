@@ -1,5 +1,6 @@
 package com.deckwatch.core.common.repository
 
+import com.deckwatch.core.common.due.EquipmentTask
 import com.deckwatch.core.model.Category
 import com.deckwatch.core.model.ConditionGrade
 import com.deckwatch.core.model.Deck
@@ -84,6 +85,14 @@ interface MaintenanceRepository {
 
     fun observeTaskInstances(equipmentId: String): Flow<List<TaskInstance>>
     fun observeOpenInstancesForVessel(vesselId: String): Flow<List<TaskInstance>>
+
+    /**
+     * Every task that has been completed at least once on this vessel's equipment.
+     *
+     * It is what tells a job that has slipped from one that was simply never entered: both are past
+     * their date, but the first is a finding and the second is a register still being set up.
+     */
+    fun observeCompletedTasks(vesselId: String): Flow<Set<EquipmentTask>>
     suspend fun upsertInstances(instances: List<TaskInstance>)
     suspend fun completeTask(
         instanceId: String,

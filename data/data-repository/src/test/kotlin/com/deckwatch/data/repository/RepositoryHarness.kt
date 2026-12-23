@@ -128,6 +128,7 @@ class RepositoryHarness(
         zoneDao = database.zoneDao(),
         equipmentDao = database.equipmentDao(),
         taskInstanceDao = database.taskInstanceDao(),
+        taskDefinitionDao = database.taskDefinitionDao(),
         deficiencyDao = database.deficiencyDao(),
         maintenanceRepository = maintenanceRepository,
         preferences = preferences,

@@ -221,9 +221,9 @@ class DueEngine(
      * The whole of §11.1 for one equipment item: derive, schedule, classify, denormalise.
      *
      * For every key returned by [deriveTaskKeys] that has a definition in [definitions]:
-     * * the **anchor** is the greatest `completedDate` among that key's [TaskStatus.DONE]
-     *   instances, falling back to the equipment's `installedDate` then `manufactureDate`
-     *   (§11.1 (2));
+     * * the **anchor** is the latest of the `completedDate`s among that key's [TaskStatus.DONE]
+     *   instances and the matching "last done" date on the record itself ([RecordedCompletions]),
+     *   falling back to the equipment's `installedDate` then `manufactureDate` (§11.1 (2));
      * * the schedule comes from [computeSchedule] and the status from [classify];
      * * the resulting instance **reuses the id of the existing open occurrence** for that key when
      *   there is one, so recomputation updates the row in place instead of accumulating
@@ -270,7 +270,9 @@ class DueEngine(
         val reservedIds = mine.mapTo(LinkedHashSet()) { it.id }
 
         val upserts = ArrayList<TaskInstance>()
-        for (taskKey in deriveTaskKeys(type, equipment.attributesJson, vessel.flag)) {
+        val taskKeys = deriveTaskKeys(type, equipment.attributesJson, vessel.flag)
+        val recorded = RecordedCompletions.of(equipment.attributesJson, taskKeys, todayEpochDay)
+        for (taskKey in taskKeys) {
             val definition = definitions[taskKey] ?: continue
             val existing = byKey[taskKey].orEmpty()
             if (existing.any { it.status == TaskStatus.NOT_APPLICABLE }) continue
@@ -278,6 +280,7 @@ class DueEngine(
             val lastCompleted = existing
                 .filter { it.status == TaskStatus.DONE }
                 .mapNotNull { it.completedDate }
+                .plus(listOfNotNull(recorded[taskKey]))
                 .maxOrNull()
             val computation = computeSchedule(
                 definition = definition,

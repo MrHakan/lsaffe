@@ -55,7 +55,11 @@ class DemoVesselInstallerTest {
         // The Due tab is populated from real derived instances, not from the seed's hints.
         val open = harness.maintenanceRepository.observeOpenInstancesForVessel(vesselId).first()
         assertThat(open).isNotEmpty()
-        assertThat(open.count { it.status == TaskStatus.OVERDUE }).isAtLeast(5)
+        // §19 item 6 asks for five overdue tasks, and these are the five the seed tells a story about.
+        // "At least five" used to pass with a hundred and ninety-three.
+        val tags = equipment.associate { it.id to it.tag }
+        assertThat(open.filter { it.status == TaskStatus.OVERDUE }.map { tags[it.equipmentId] })
+            .containsExactly("LB No.1", "LB1-ORG", "LR No.3", "FE-UD-06", "CO2-01")
         assertThat(equipment.count { it.nextDueDate != null }).isGreaterThan(0)
     }
 

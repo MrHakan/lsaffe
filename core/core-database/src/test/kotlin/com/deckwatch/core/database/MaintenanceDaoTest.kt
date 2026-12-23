@@ -1,5 +1,6 @@
 package com.deckwatch.core.database
 
+import com.deckwatch.core.database.dao.CompletedTaskRow
 import com.deckwatch.core.database.mappers.toEntity
 import com.deckwatch.core.database.mappers.toModel
 import com.deckwatch.core.model.ConditionGrade
@@ -102,6 +103,19 @@ class MaintenanceDaoTest : DeckWatchDatabaseTest() {
         database.equipmentDao().softDelete("eq-1", atMillis = 5L)
 
         assertThat(instanceDao.observeOpenForVessel(Fixtures.VESSEL_ID).first()).isEmpty()
+    }
+
+    @Test
+    fun `a task counts as recorded once it has been completed, and only then`() = runTest {
+        instanceDao.upsert(Fixtures.taskInstance(id = "ti-1"))
+        assertThat(instanceDao.observeCompletedForVessel(Fixtures.VESSEL_ID).first()).isEmpty()
+
+        instanceDao.upsert(Fixtures.taskInstance(id = "ti-done", status = TaskStatus.DONE))
+        instanceDao.upsert(Fixtures.taskInstance(id = "ti-done-again", status = TaskStatus.DONE))
+
+        assertThat(instanceDao.observeCompletedForVessel(Fixtures.VESSEL_ID).first())
+            .containsExactly(CompletedTaskRow("eq-1", "FE_MONTHLY_INSPECTION"))
+        assertThat(instanceDao.observeCompletedForVessel("another-ship").first()).isEmpty()
     }
 
     @Test

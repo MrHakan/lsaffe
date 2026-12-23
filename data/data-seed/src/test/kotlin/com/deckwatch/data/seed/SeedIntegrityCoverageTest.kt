@@ -1,8 +1,11 @@
 package com.deckwatch.data.seed
 
 import androidx.test.core.app.ApplicationProvider
+import com.deckwatch.core.common.due.RecordedCompletions
+import com.deckwatch.core.model.AttributeKind
 import com.deckwatch.core.model.RegulationSection
 import com.google.common.truth.Truth.assertThat
+import kotlin.math.abs
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,6 +30,36 @@ class SeedIntegrityCoverageTest {
 
         for (section in RegulationSection.entries - RegulationSection.MY_NOTES) {
             assertThat(bySection[section] ?: 0).isGreaterThan(0)
+        }
+    }
+
+    @Test
+    fun `every recorded-completion link names a date and a task the catalogue really has`() = runTest {
+        val bundle = SeedDataSource(ApplicationProvider.getApplicationContext()).loadAll()
+        val dateKeys = bundle.equipmentTypes
+            .flatMap { it.attributeSchema }
+            .filter { it.kind == AttributeKind.DATE }
+            .map { it.key }
+
+        // A renamed attribute would otherwise stop anchoring its task in silence, and every item of
+        // that type would go back to being scheduled from the day it was installed.
+        assertThat(dateKeys).containsAtLeastElementsIn(RecordedCompletions.attributeKeys)
+        assertThat(bundle.taskDefinitions.map { it.key }).containsAtLeastElementsIn(RecordedCompletions.taskKeys)
+    }
+
+    @Test
+    fun `demo equipment and zones stand on their own deck`() = runTest {
+        val demo = SeedDataSource(ApplicationProvider.getApplicationContext()).buildDemoVessel(20_000L, 0L)
+        val decks = demo.decks.associateBy { it.id }
+
+        for (item in demo.equipment) {
+            val plan = decks[item.deckId]?.plan ?: continue
+            assertThat(abs(item.posX - 0.5f)).isAtMost(plan.breadthRatio / 2f + ROUNDING)
+            assertThat(abs(item.posY - 0.5f)).isAtMost(plan.lengthRatio / 2f + ROUNDING)
+        }
+        for (zone in demo.zones) {
+            val plan = decks.getValue(zone.deckId).plan
+            for (point in zone.polygon) assertThat(abs(point.y - 0.5f)).isAtMost(plan.lengthRatio / 2f + ROUNDING)
         }
     }
 
@@ -94,6 +127,7 @@ class SeedIntegrityCoverageTest {
     }
 
     private companion object {
+        const val ROUNDING = 0.001f
         /** Bump with every content change; see the test above for why. */
         const val BUNDLE_VERSION = 5
     }

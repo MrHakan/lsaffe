@@ -2,18 +2,25 @@ package com.deckwatch.data.repository
 
 import androidx.room.withTransaction
 import com.deckwatch.core.common.DispatcherProvider
+import com.deckwatch.core.common.due.RecordedCompletions
 import com.deckwatch.core.common.repository.MaintenanceRepository
 import com.deckwatch.core.database.DeckWatchDatabase
 import com.deckwatch.core.database.dao.DeckDao
 import com.deckwatch.core.database.dao.DeficiencyDao
 import com.deckwatch.core.database.dao.EquipmentDao
+import com.deckwatch.core.database.dao.TaskDefinitionDao
 import com.deckwatch.core.database.dao.TaskInstanceDao
 import com.deckwatch.core.database.dao.VesselDao
 import com.deckwatch.core.database.dao.ZoneDao
 import com.deckwatch.core.database.mappers.toEntity
+import com.deckwatch.core.database.mappers.toModel
 import com.deckwatch.core.datastore.UserPreferencesRepository
+import com.deckwatch.core.model.IntervalKind
+import com.deckwatch.core.model.TaskDefinition
+import com.deckwatch.core.model.TaskStatus
 import com.deckwatch.data.seed.DemoVesselData
 import com.deckwatch.data.seed.SeedDataSource
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.sync.Mutex
@@ -50,6 +57,7 @@ class DemoVesselInstaller @Inject constructor(
     private val zoneDao: ZoneDao,
     private val equipmentDao: EquipmentDao,
     private val taskInstanceDao: TaskInstanceDao,
+    private val taskDefinitionDao: TaskDefinitionDao,
     private val deficiencyDao: DeficiencyDao,
     private val maintenanceRepository: MaintenanceRepository,
     private val preferences: UserPreferencesRepository,
@@ -67,6 +75,8 @@ class DemoVesselInstaller @Inject constructor(
         mutex.withLock {
             val data = buildDemo()
             installData(data)
+            maintenanceRepository.recomputeDueForVessel(data.vessel.id)
+            writeRoutineHistory(data)
             maintenanceRepository.recomputeDueForVessel(data.vessel.id)
             preferences.setActiveVesselId(data.vessel.id)
             data.vessel.id
@@ -117,6 +127,52 @@ class DemoVesselInstaller @Inject constructor(
     }
 
     /**
+     * A ship that has been looked after: every routine job the seed says nothing about gets a
+     * completion inside its current interval.
+     *
+     * The seed carries dates only for the services it has a story about — the late lifeboat
+     * examination, the extinguishers coming due. Everything else had no record at all, so a vessel
+     * meant to show "a few overdue" (§14) opened with nearly two hundred jobs dated from the day the
+     * equipment was installed. Jobs with a date in the seed are left exactly as they are, late or not.
+     */
+    private suspend fun writeRoutineHistory(data: DemoVesselData) {
+        val definitions = taskDefinitionDao.getAll().associate { it.key to it.toModel() }
+        val now = time.nowMillis()
+        val today = time.todayEpochDay()
+        val history = data.equipment.flatMap { item ->
+            val open = taskInstanceDao.getByEquipment(item.id).map { it.toModel() }
+            val recorded = RecordedCompletions.of(item.attributesJson, open.map { it.taskKey }, today)
+            open.filter { it.taskKey !in recorded && it.status == TaskStatus.OVERDUE }
+                .mapNotNull { instance ->
+                    val interval = definitions[instance.taskKey]?.approximateDays() ?: return@mapNotNull null
+                    val id = UUID.nameUUIDFromBytes("demo|${item.id}|${instance.taskKey}".toByteArray()).toString()
+                    // Spread over the first half of the interval by a stable hash, so the due list has
+                    // a natural spacing and the same demo looks the same every time.
+                    val daysAgo = Math.floorMod(id.hashCode(), (interval / 2).coerceAtLeast(1))
+                    instance.copy(
+                        id = id,
+                        dueDate = today - daysAgo,
+                        windowOpens = today - daysAgo,
+                        windowCloses = today - daysAgo,
+                        status = TaskStatus.DONE,
+                        completedDate = today - daysAgo,
+                        completedBy = DEMO_OFFICER,
+                        createdAt = now,
+                        updatedAt = now,
+                    )
+                }
+        }
+        taskInstanceDao.upsertAll(history.map { it.toEntity() })
+    }
+
+    /** Interval length to the nearest month, which is all a demo date needs; null when unscheduled. */
+    private fun TaskDefinition.approximateDays(): Int? = when (intervalKind) {
+        IntervalKind.WEEKLY -> DAYS_PER_WEEK
+        IntervalKind.AT_SURVEY, IntervalKind.EVENT_DRIVEN -> null
+        else -> intervalMonths?.times(DAYS_PER_MONTH)
+    }
+
+    /**
      * Delete everything belonging to [vesselId] except the vessel row. Must run inside a
      * transaction. Only `decks` cascade from `vessels` (§6.2); the rest carry no foreign key, so
      * they are removed explicitly — leaving them would strand a hundred markers that no screen can
@@ -137,6 +193,12 @@ class DemoVesselInstaller @Inject constructor(
             equipmentDao.clearCategories(id)
             equipmentDao.deletePermanently(id)
         }
+    }
+
+    private companion object {
+        const val DEMO_OFFICER = "3/O Yılmaz"
+        const val DAYS_PER_WEEK = 7
+        const val DAYS_PER_MONTH = 30
     }
 }
 

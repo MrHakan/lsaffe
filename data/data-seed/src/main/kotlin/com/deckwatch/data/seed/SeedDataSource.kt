@@ -6,6 +6,7 @@ import com.deckwatch.core.model.DeckPlan
 import com.deckwatch.core.model.Deficiency
 import com.deckwatch.core.model.Equipment
 import com.deckwatch.core.model.EquipmentType
+import com.deckwatch.core.model.PlanPoint
 import com.deckwatch.core.model.PlanPreset
 import com.deckwatch.core.model.PlanShape
 import com.deckwatch.core.model.RegulationCard
@@ -77,6 +78,7 @@ class SeedDataSource @Inject constructor(
 
     companion object {
 
+        private const val PLAN_CENTRE = 0.5f
         private const val DEMO_NAMESPACE = "deckwatch-demo-vessel"
 
         /** Deterministic ids so a reload of the demo merges instead of duplicating. */
@@ -118,6 +120,20 @@ class SeedDataSource @Inject constructor(
                 updatedAt = nowMillis,
             )
 
+            /**
+             * The seed gives positions across the *deck*; a plan is drawn inset within the unit square
+             * (§6.3), so a deck a sixth of the ship long had most of its equipment, and its zones,
+             * hanging in the air fore and aft of it. This lands them on the plating.
+             */
+            fun onDeck(deckKey: String?, x: Float, y: Float): PlanPoint {
+                val plan = seed.decks.firstOrNull { it.key == deckKey }?.let { planByKey[it.planPresetKey]?.plan }
+                    ?: return PlanPoint(x, y)
+                return PlanPoint(
+                    x = PLAN_CENTRE + (x - PLAN_CENTRE) * plan.breadthRatio,
+                    y = PLAN_CENTRE + (y - PLAN_CENTRE) * plan.lengthRatio,
+                )
+            }
+
             val deckIds = seed.decks.associate { it.key to demoId("deck", it.key) }
             val decks = seed.decks.map { d ->
                 Deck(
@@ -140,7 +156,7 @@ class SeedDataSource @Inject constructor(
                     id = zoneIds.getValue(z.key),
                     deckId = deckIds.getValue(z.deckKey),
                     name = z.name,
-                    polygon = z.polygon,
+                    polygon = z.polygon.map { onDeck(z.deckKey, it.x, it.y) },
                     colorArgb = z.colorArgb,
                     sortOrder = z.sortOrder,
                 )
@@ -148,6 +164,7 @@ class SeedDataSource @Inject constructor(
 
             val equipmentIds = seed.equipment.associate { it.key to demoId("equipment", it.key) }
             val equipment = seed.equipment.map { e ->
+                val position = onDeck(e.deckKey, e.posX, e.posY)
                 Equipment(
                     id = equipmentIds.getValue(e.key),
                     vesselId = vesselId,
@@ -159,8 +176,8 @@ class SeedDataSource @Inject constructor(
                     tag = e.tag,
                     name = e.name,
                     location = e.location,
-                    posX = e.posX,
-                    posY = e.posY,
+                    posX = position.x,
+                    posY = position.y,
                     rotationDeg = e.rotationDeg,
                     makerName = e.makerName,
                     modelName = e.modelName,
