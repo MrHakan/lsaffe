@@ -7,16 +7,20 @@ by module; each came from the implementation report of that module.
 ## Cross-cutting
 - Macrobenchmark module measuring deck-view frame timing on a seeded 20-deck
   vessel (CI informational job) — needs a root/settings change.
-- Compose UI test suite (§17.2: add-equipment flow, quick-action grading,
-  deck navigation, import conflict resolution) — only JVM/Robolectric unit
-  tests ship today (≈600 across modules).
+- The journey tests (`app/src/testDebug/.../journey`) drive the real activity over
+  the real graph, but not through a dialog that holds a text field: Compose never
+  goes idle on one under Robolectric at phone qualifiers. Add-equipment, raise
+  deficiency and import conflicts still need a device.
+- Decide which round templates may complete which scheduled tasks. Today a round
+  grades equipment and leaves the job list alone (see DECISIONS, 2026-12-23).
+- Units (metric/imperial), first day of the week and photo quality are still
+  stored preferences with nothing reading them; their controls are hidden until
+  something does.
 - JaCoCo coverage measurement; the ≥80 % bar on the due engine and the
   serialiser is asserted by test breadth, not by a measured number.
 - Biometric/PIN app lock (§18) — off by default and not yet implemented.
 - Release-please / git-cliff automated changelog pipeline; branch protection
   on `main` must be enabled in repository settings.
-- `tagNumberFormat` is stored and previewed in Settings but
-  `feature-equipment`'s tag suggestion still hard-codes `PREFIX-DECK-NN`.
 - Turkish plain-language summaries (`summaryTr`) exist on only three
   regulation cards and are not surfaced by the shared card component.
 - Favourites on regulation cards are in-memory (§6 defines no table).

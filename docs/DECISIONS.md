@@ -3,6 +3,39 @@
 Architecture and product decisions taken where the master prompt was silent or
 where reality forced a divergence. Newest entries at the top.
 
+## 2026-12-23 — The chart overhaul (0.2)
+
+- **A recorded "last done" date is a completion.** The due engine now anchors a task on the latest of its
+  completions *and* the matching date on the equipment record. Until now it ignored the record and
+  scheduled from the installation date, while the form previewed the opposite as the officer typed. The
+  demo vessel showed 193 jobs late, the oldest by 2 733 days; with its own dates read it shows 5. **Due
+  dates on existing registers will move**, always towards what the record says.
+- **The date-to-task link is a reviewed table, not a guess.** It used to be inferred from shared words.
+  Checked against the whole catalogue, that matched *brake lining renewed* to the winch **dynamic test**
+  and an EPIRB *shore test* to its annual **performance test** — harmless as a hint, dangerous as a
+  completion. `RecordedCompletions` lists 20 exact pairs; anything else anchors nothing. Dates in the
+  future are ignored.
+- **"No record" is not "late".** A job never recorded keeps its `OVERDUE` status (a surveyor would say the
+  same) but is labelled *No record* and sorted after the ones that really slipped.
+- **Finishing a round does not complete scheduled tasks.** It grades equipment. Ticking off a statutory
+  test because its item was looked at would falsify the record, so the two stay separate until the owner
+  decides which templates may stand for which tasks.
+- **Magenta accent.** Reasoned in `DESIGN_OVERHAUL.md`; supersedes "one accent — a signal amber" in §14,
+  because amber is also the Monitor grade.
+- **Bundled typefaces.** Supersedes "no bundled typeface". Android's `monospace` is Droid Sans Mono, whose
+  zero is unmarked, so §14's own requirement — a monospace that tells 0 from O — was never met.
+- **Tabs: Today, Vessel, Work, Notes, More.** Rounds and deficiencies came out of an overflow menu.
+- **Stack view draws soundings, not symbols, below 1.45× zoom.** A hundred 24dp tiles on a 200dp deck
+  cannot be read. The symbols are on the deck's own plan, which now fits the screen.
+- **Inert settings removed.** Units, first day of the week and photo quality were stored and never read.
+  The tag format was in the same state and is now followed; its default changed from `{NNN}` to `{NN}`,
+  which is what the app has always produced.
+- **Reports speak in words.** Flag, class, vessel type, service status and segment were printed as enum
+  constants (`BULK_CARRIER`) in a document meant for a surveyor. The embedded payload keeps the codes, so
+  import is unaffected.
+- **0.2.x.** Builds from `main` are `0.2.<commit count>`. `versionCode` is still the commit count, so
+  updates install over 0.1.x.
+
 ## 2026-09-02 — Feature build-out and usability overhaul
 
 - **Usability overhaul (owner directive).** `docs/DESIGN_OVERHAUL.md` is the

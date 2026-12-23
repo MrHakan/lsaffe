@@ -52,7 +52,7 @@ jobs:
                 # One release per commit on main. The patch number is the commit count, so it only
                 # ever goes up — a random number would make it impossible to tell which build on
                 # the Releases page is the newer one.
-                V="0.1.$CODE"
+                V="0.2.$CODE"
                 TAG="v$V"
                 PRERELEASE=false
                 NAME="DeckWatch v$V"

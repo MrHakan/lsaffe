@@ -11,7 +11,7 @@ android {
     defaultConfig {
         applicationId = "com.deckwatch.app"
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
-        versionName = System.getenv("VERSION_NAME") ?: "0.1.0-dev"
+        versionName = System.getenv("VERSION_NAME") ?: "0.2.0-dev"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -22,6 +22,14 @@ android {
     }
 
     testOptions.unitTests.isIncludeAndroidResources = true
+    // `-Pdeckwatch.screenshots=<dir>` turns ScreenshotCapture from a skipped test into the tool that
+    // redraws docs/screenshots from the running app.
+    testOptions.unitTests.all { test ->
+        providers.gradleProperty("deckwatch.screenshots").orNull?.let { directory ->
+            test.systemProperty("deckwatch.screenshots", rootProject.file(directory).absolutePath)
+            test.outputs.upToDateWhen { false }
+        }
+    }
 
     signingConfigs {
         create("release") {
@@ -107,6 +115,16 @@ dependencies {
     testImplementation(libs.androidx.work.testing)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.robolectric)
+    // The journey tests drive the real MainActivity over the real graph, with only the encrypted
+    // database swapped for an in-memory one — see src/testDebug/.../journey.
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.test.junit)
+    testImplementation(libs.androidx.test.runner)
+    testImplementation(libs.androidx.espresso.core)
+    testImplementation(libs.hilt.android.testing)
+    testImplementation(libs.androidx.room.runtime)
+    kspTest(libs.hilt.compiler)
 
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.espresso.core)

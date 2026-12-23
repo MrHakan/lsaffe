@@ -6,6 +6,37 @@ feature module is brought into line with it; the shared building blocks live in
 `core-designsystem/components` and MUST be used instead of module-local
 copies.
 
+## The chart — visual language (2026-12-23)
+
+The look is taken from the Admiralty chart: the one document every deck officer already reads at arm's
+length, by day and by night.
+
+| Role | Day | Meaning on a chart |
+|---|---|---|
+| Ground | `#F1F6F9` paper, `#FFFFFF` sheets | deep water |
+| Tint | `#D9E8F0` | the shallows |
+| Ink | `#0B1F2E`, soft `#354B5B` | everything surveyed |
+| Caution | `#F5E6B8` buff | land |
+| Accent | `#9C1364` magenta | the navigator's overlay |
+
+- **Magenta is the only accent, and only for things you can press.** It is the one hue that no condition
+  grade, signage ground or extinguisher-media code uses, so a button can never be read as a status. Amber,
+  the previous accent, is the Monitor grade.
+- **Status colour is a swatch, a spine or a filled chip; the words are always ink.** Coloured words on a
+  tint of the same colour measured about 2:1. `contentColorOn()` picks the ink for a filled ground.
+- **Every Material colour role is defined in every theme.** An undefined role falls back to lavender.
+- **Bridge shows no white and no signage green.** Symbol tiles go red on dark, filled chips invert, and a
+  primary button is a dark red plate with an outline rather than a lit bar.
+- **Type:** Barlow for reading, Barlow Condensed for headings and counts, Red Hat Mono for tags. See
+  `FONT_LICENSING.md`. Headings are sentence case; nothing is upper-cased in code, because `uppercase()`
+  misspells Turkish.
+- **The signature is the ship in profile** on Today. It is drawn from the register and from nothing else.
+  Keep everything around it quiet.
+
+Shared pieces: `PrimaryButton`, `SecondaryButton`, `PrimaryFab`, `SectionHeader`, `ListGroup`,
+`PageTabs`, `CountRail`, `CountChip`, `StatusChip`. A raw Material `Button` in a feature module is a
+defect.
+
 ## Who we design for
 
 A 3rd Officer on deck: gloves, wind, sunlight, in a hurry, often one-handed,
@@ -44,17 +75,18 @@ The app must be **obvious**, **fast** and **forgiving**.
     progress on long work (export/import/seed), explicit error text next to
     the field that caused it.
 
-## Information architecture (unchanged, tightened)
+## Information architecture
 
 | Tab | Default content | Primary action |
 |---|---|---|
-| Vessel | Deck stack (or list mode) of the active vessel | Add equipment (long-press / FAB) |
-| Due | Overdue segment of the active vessel | Mark done (swipe / row action) |
-| Notes | Six sections + search | — (search) |
-| More | Sectioned list: Vessel manager · Reports & export · Backup · Settings · About | — |
+| Today | What is late and where on the ship, the round in hand, this week, deficiencies, certificate | Start or continue a round |
+| Vessel | Deck stack (or one deck, or the list) of the active vessel | Add equipment |
+| Work | Jobs · Rounds · Deficiencies, as three pages | Mark done / Start round / Raise deficiency |
+| Notes | Search, equipment guide, interval table, the rule sections | — (search) |
+| More | Vessel · Reports · Data · App, one sheet each | — |
 
-The vessel selector sits in the top bar of Vessel / Due / More. Switching a
-vessel changes every tab.
+The vessel selector **is the title** of Today, Vessel, Work and More: the ship's name is never the small
+print. Switching a vessel changes every tab. From 600dp of width the tabs move to a rail at the side.
 
 ## Forms
 
