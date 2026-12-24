@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.deckwatch.core.common.Dates
 import com.deckwatch.core.common.repository.EquipmentRepository
 import com.deckwatch.core.common.repository.InspectionRepository
+import com.deckwatch.core.common.repository.MaintenanceRepository
 import com.deckwatch.core.common.repository.ReferenceRepository
 import com.deckwatch.core.common.repository.VesselRepository
 import com.deckwatch.core.datastore.UserPreferencesRepository
@@ -14,6 +15,7 @@ import com.deckwatch.core.model.ConditionGrade
 import com.deckwatch.core.model.PlanPreset
 import com.deckwatch.core.model.Round
 import com.deckwatch.core.model.RoundItem
+import com.deckwatch.core.model.TaskStatus
 import com.deckwatch.core.model.Vessel
 import com.deckwatch.core.model.Zone
 import com.deckwatch.feature.deckview.geometry.IsoProjection
@@ -25,6 +27,8 @@ import com.deckwatch.feature.deckview.model.StackRenderModel
 import com.deckwatch.feature.deckview.model.SweepOrder
 import com.deckwatch.feature.vessel.deck.BuiltInPlanPresets
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.UUID
+import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,8 +42,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.util.UUID
-import javax.inject.Inject
 
 /** The three view modes of §7.1. */
 enum class DeckViewMode { STACK, DECK, LIST }
@@ -100,6 +102,7 @@ class DeckViewViewModel @Inject constructor(
     private val vesselRepository: VesselRepository,
     private val equipmentRepository: EquipmentRepository,
     private val inspectionRepository: InspectionRepository,
+    private val maintenanceRepository: MaintenanceRepository,
     private val referenceRepository: ReferenceRepository,
     private val preferences: UserPreferencesRepository,
 ) : ViewModel() {
@@ -352,7 +355,8 @@ class DeckViewViewModel @Inject constructor(
                         equipmentRepository.observeEquipment(vessel.id),
                         referenceRepository.observeEquipmentTypes(),
                         preferences.userPreferences.map { it.language },
-                    ) { zones, equipment, types, language ->
+                        lateEquipment(vessel.id),
+                    ) { zones, equipment, types, language, late ->
                         val names = types.associate { type ->
                             type.typeKey to
                                 if (language == AppLanguage.TURKISH) type.nameTr else type.nameEn
@@ -367,12 +371,21 @@ class DeckViewViewModel @Inject constructor(
                                 equipment = equipment,
                                 typeNames = names,
                                 today = today(),
+                                lateEquipmentIds = late,
                             ),
                             isLoading = false,
                         )
                     }
                 }
             }
+        }
+
+    /** Equipment with work past its window, by the same rule the work list uses — §11.1 (4). */
+    private fun lateEquipment(vesselId: String): Flow<Set<String>> =
+        maintenanceRepository.observeOpenInstancesForVessel(vesselId).map { instances ->
+            instances
+                .filter { it.status == TaskStatus.OVERDUE || (it.status != TaskStatus.SKIPPED && it.windowCloses < today()) }
+                .mapTo(mutableSetOf()) { it.equipmentId }
         }
 
     /** `combine` of an empty list never emits, so a vessel with no decks short-circuits. */

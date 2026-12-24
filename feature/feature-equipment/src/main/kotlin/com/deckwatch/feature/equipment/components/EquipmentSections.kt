@@ -19,14 +19,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,11 +43,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.deckwatch.core.designsystem.components.DeckWatchListRow
 import com.deckwatch.core.designsystem.components.DueDeltaChip
+import com.deckwatch.core.designsystem.components.PrimaryButton
 import com.deckwatch.core.designsystem.components.RegulationCardView
+import com.deckwatch.core.designsystem.components.SecondaryButton
 import com.deckwatch.core.designsystem.components.SectionHeader
 import com.deckwatch.core.designsystem.components.SeverityChip
 import com.deckwatch.core.designsystem.components.StatusChip
 import com.deckwatch.core.designsystem.components.SymbolTile
+import com.deckwatch.core.designsystem.components.TagPlate
 import com.deckwatch.core.designsystem.components.TaskStatusChip
 import com.deckwatch.core.designsystem.theme.ConditionColors
 import com.deckwatch.core.designsystem.theme.Dimens
@@ -161,8 +162,12 @@ internal fun EquipmentIdentity(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = tag, style = tagTextStyle(), color = MaterialTheme.colorScheme.onSurface)
-            Text(text = typeName, style = MaterialTheme.typography.titleMedium)
+            TagPlate(tag = tag)
+            Text(
+                text = typeName,
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(top = Dimens.SpacingXs),
+            )
             subtitle?.takeIf { it.isNotBlank() }?.let {
                 Text(
                     text = it,
@@ -180,7 +185,7 @@ internal fun EquipmentIdentity(
     }
 }
 
-private val IdentityTileSize = 48.dp
+private val IdentityTileSize = 64.dp
 
 /** Next due date with the shared day-delta chip — §7.4 peek, DESIGN_OVERHAUL rule 6. */
 @Composable
@@ -308,13 +313,12 @@ internal fun MonthlyChecklistSection(
             )
         }
         if (complete) {
-            OutlinedButton(
+            SecondaryButton(
                 onClick = onLog,
                 enabled = canLog,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Gutter, vertical = Dimens.SpacingS)
-                    .heightIn(min = Dimens.TouchTargetPrimary),
+                    .padding(horizontal = Gutter, vertical = Dimens.SpacingS),
             ) { Text(stringResource(R.string.equip_monthly_log)) }
             if (!canLog) SectionEmptyLine(stringResource(R.string.equip_monthly_no_task))
         }
@@ -402,14 +406,14 @@ internal fun DeficiencyFormCard(
                 modifier = Modifier.fillMaxWidth().padding(top = Dimens.SpacingS),
                 horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingS),
             ) {
-                OutlinedButton(
+                SecondaryButton(
                     onClick = onDismiss,
-                    modifier = Modifier.weight(1f).heightIn(min = Dimens.TouchTargetPrimary),
+                    modifier = Modifier.weight(1f),
                 ) { Text(stringResource(R.string.equip_deficiency_dismiss)) }
-                Button(
+                PrimaryButton(
                     onClick = onSave,
                     enabled = draft.title.isNotBlank(),
-                    modifier = Modifier.weight(1f).heightIn(min = Dimens.TouchTargetPrimary),
+                    modifier = Modifier.weight(1f),
                 ) { Text(stringResource(R.string.equip_deficiency_save)) }
             }
         }
@@ -534,11 +538,10 @@ internal fun AttributesSection(
                 modifier = Modifier.padding(horizontal = Gutter),
             )
             if (schema.isNotEmpty()) {
-                OutlinedButton(
+                SecondaryButton(
                     onClick = onStartEditing,
                     modifier = Modifier
-                        .padding(horizontal = Gutter, vertical = Dimens.SpacingS)
-                        .heightIn(min = Dimens.TouchTargetPrimary),
+                        .padding(horizontal = Gutter, vertical = Dimens.SpacingS),
                 ) { Text(stringResource(R.string.equip_attributes_edit)) }
             }
         } else {
@@ -554,13 +557,13 @@ internal fun AttributesSection(
                     .padding(horizontal = Gutter, vertical = Dimens.SpacingS),
                 horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingS),
             ) {
-                OutlinedButton(
+                SecondaryButton(
                     onClick = onCancel,
-                    modifier = Modifier.weight(1f).heightIn(min = Dimens.TouchTargetPrimary),
+                    modifier = Modifier.weight(1f),
                 ) { Text(stringResource(R.string.equip_attributes_cancel)) }
-                Button(
+                PrimaryButton(
                     onClick = onSave,
-                    modifier = Modifier.weight(1f).heightIn(min = Dimens.TouchTargetPrimary),
+                    modifier = Modifier.weight(1f),
                 ) { Text(stringResource(R.string.equip_attributes_save)) }
             }
         }
@@ -602,7 +605,10 @@ private fun PhotoRow(uri: String, index: Int, onRemove: () -> Unit) {
         }
     }
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.TouchTargetMin),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = Dimens.TouchTargetMin)
+            .padding(horizontal = Gutter, vertical = Dimens.SpacingXs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val image = thumbnail
@@ -631,12 +637,15 @@ private fun PhotoRow(uri: String, index: Int, onRemove: () -> Unit) {
                 text = stringResource(R.string.equip_photo_placeholder, index + 1),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Text(
-                text = if (image == null) stringResource(R.string.equip_photo_missing) else uri,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
+            // The file's content URI used to be printed here, which told the officer nothing.
+            if (image == null) {
+                Text(
+                    text = stringResource(R.string.equip_photo_missing),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
         }
         IconButton(onClick = onRemove) {
             Icon(

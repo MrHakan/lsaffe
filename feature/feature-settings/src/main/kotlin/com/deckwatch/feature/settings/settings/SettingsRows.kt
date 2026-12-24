@@ -1,22 +1,26 @@
 package com.deckwatch.feature.settings.settings
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.deckwatch.core.designsystem.components.DeckWatchListRow
@@ -81,7 +85,7 @@ internal fun <T> SegmentedSettingRow(
             .heightIn(min = Dimens.TouchTargetPrimary)
             .padding(horizontal = Dimens.SpacingL, vertical = Dimens.SpacingS),
     ) {
-        Text(text = title, style = MaterialTheme.typography.bodyLarge)
+        Text(text = title, style = MaterialTheme.typography.titleSmall)
         if (!subtitle.isNullOrBlank()) {
             Text(
                 text = subtitle,
@@ -99,7 +103,11 @@ internal fun <T> SegmentedSettingRow(
                 SegmentedButton(
                     selected = option == selected,
                     onClick = { onSelect(option) },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                    shape = SegmentedButtonDefaults.itemShape(
+                        index = index,
+                        count = options.size,
+                        baseShape = RoundedCornerShape(Dimens.ButtonCorner),
+                    ),
                 ) {
                     Text(text = label(option), maxLines = 1)
                 }
@@ -125,7 +133,7 @@ internal fun <T> ChipSettingRow(
             .heightIn(min = Dimens.TouchTargetPrimary)
             .padding(horizontal = Dimens.SpacingL, vertical = Dimens.SpacingS),
     ) {
-        Text(text = title, style = MaterialTheme.typography.bodyLarge)
+        Text(text = title, style = MaterialTheme.typography.titleSmall)
         if (!subtitle.isNullOrBlank()) {
             Text(
                 text = subtitle,
@@ -133,11 +141,11 @@ internal fun <T> ChipSettingRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Row(
+        // Wraps: four flag names do not fit one line of a phone, and the last one used to be cut off.
+        FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = Dimens.SpacingS),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
             options.forEach { option ->
                 FilterChip(
@@ -179,7 +187,7 @@ internal fun SliderSettingRow(
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f),
             )
             Text(text = valueLabel, style = MaterialTheme.typography.titleMedium)
@@ -196,6 +204,12 @@ internal fun SliderSettingRow(
             onValueChange = onValueChange,
             valueRange = range,
             steps = steps,
+            // One stop per day or degree is a string of beads; the value is printed above it anyway.
+            colors = SliderDefaults.colors(
+                activeTickColor = Color.Transparent,
+                inactiveTickColor = Color.Transparent,
+                inactiveTrackColor = MaterialTheme.colorScheme.secondaryContainer,
+            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .wrapContentHeight()

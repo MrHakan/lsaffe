@@ -2,6 +2,7 @@ package com.deckwatch.core.testing
 
 import com.deckwatch.core.common.Dates
 import com.deckwatch.core.common.due.DueEngine
+import com.deckwatch.core.common.due.EquipmentTask
 import com.deckwatch.core.common.due.VesselDueContext
 import com.deckwatch.core.common.repository.MaintenanceRepository
 import com.deckwatch.core.model.ConditionGrade
@@ -60,6 +61,14 @@ class FakeMaintenanceRepository(
             current.values
                 .filter { it.equipmentId in onVessel && it.status !in CLOSED_STATUSES }
                 .sortedBy { it.dueDate }
+        }
+
+    override fun observeCompletedTasks(vesselId: String): Flow<Set<EquipmentTask>> =
+        instances.map { current ->
+            current.values
+                .filter { equipment.equipment.value[it.equipmentId]?.vesselId == vesselId }
+                .filter { it.status == TaskStatus.DONE }
+                .mapTo(LinkedHashSet()) { EquipmentTask(it.equipmentId, it.taskKey) }
         }
 
     override suspend fun upsertInstances(instances: List<TaskInstance>) {

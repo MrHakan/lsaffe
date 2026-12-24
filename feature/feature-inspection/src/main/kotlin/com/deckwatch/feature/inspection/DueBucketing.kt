@@ -116,7 +116,13 @@ object DueBucketing {
     /**
      * Work-list order: most urgent first. Overdue leads, then by due date, then by tag so two jobs
      * falling on the same day read in a stable order.
+     *
+     * Jobs with no record at all go after the ones that have slipped. Dated from the day the item was
+     * installed they are nominally the oldest on the ship, and sorting them first buried the one
+     * lifeboat service that really had been missed under a hundred entries nobody had made yet.
      */
     fun sortForWorkList(rows: List<DueRow>): List<DueRow> =
-        rows.sortedWith(compareBy<DueRow> { it.dueDate }.thenBy { it.tag }.thenBy { it.taskKey })
+        rows.sortedWith(
+            compareBy<DueRow> { it.isUnrecorded }.thenBy { it.dueDate }.thenBy { it.tag }.thenBy { it.taskKey },
+        )
 }

@@ -96,6 +96,17 @@ interface TaskInstanceDao {
         onOrBeforeEpochDay: Long,
     ): Flow<List<TaskInstanceEntity>>
 
+    /** Every (equipment, task) pair on a vessel with at least one completion on record. */
+    @Query(
+        """
+        SELECT DISTINCT task_instances.equipmentId AS equipmentId, task_instances.taskKey AS taskKey
+        FROM task_instances
+        INNER JOIN equipment ON equipment.id = task_instances.equipmentId
+        WHERE equipment.vesselId = :vesselId AND task_instances.status = 'DONE'
+        """,
+    )
+    fun observeCompletedForVessel(vesselId: String): Flow<List<CompletedTaskRow>>
+
     @Query("SELECT * FROM task_instances WHERE id = :id")
     suspend fun getById(id: String): TaskInstanceEntity?
 
@@ -172,3 +183,6 @@ interface TaskInstanceDao {
     @Query("DELETE FROM task_instances WHERE equipmentId = :equipmentId AND status IN ('PENDING', 'DUE_SOON', 'OVERDUE')")
     suspend fun deleteOpenForEquipment(equipmentId: String)
 }
+
+/** The projection of [TaskInstanceDao.observeCompletedForVessel]. */
+data class CompletedTaskRow(val equipmentId: String, val taskKey: String)

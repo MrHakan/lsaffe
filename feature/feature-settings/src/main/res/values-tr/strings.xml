@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ============================ Daha Fazla sekmesi (§5) ============================ -->
-    <string name="more_title">Daha Fazla</string>
+    <!-- ============================ Diğer sekmesi (§5) ============================ -->
+    <string name="more_title">Diğer</string>
 
     <string name="more_section_vessel">Gemi</string>
     <string name="more_section_reports">Raporlar</string>
@@ -140,7 +140,7 @@
     <string name="settings_grid_snap_desc">Sürüklenen ekipman sabit bir ızgaraya oturur</string>
 
     <string name="settings_tag_format">Etiket numaralandırma</string>
-    <string name="settings_tag_format_desc">{PREFIX} tür kodu · {DECK} güverte kodu · {NNN} numara</string>
+    <string name="settings_tag_format_desc">{PREFIX} tür kodu · {DECK} güverte kodu · {NN} numara, en sonda</string>
     <string name="settings_tag_format_example">Örnek: %1$s</string>
 
     <string name="settings_photo_quality">Fotoğraf kalitesi</string>
@@ -180,6 +180,7 @@
 
     <string name="about_section_licence">Lisans</string>
     <string name="about_licence_body">DeckWatch kaynak kodu MIT lisanslıdır. Mevzuat içeriği ve sembol çizimleri kendi kaynaklarına sahiptir ve bu lisansın kapsamında değildir.</string>
+    <string name="about_licence_fonts">Yazı tipleri: Barlow, © 2017 The Barlow Project Authors ve Red Hat Mono, © 2024 The Red Hat Project Authors; ikisi de SIL Open Font License 1.1 kapsamındadır.</string>
 
     <!-- ============================ Tanıtım (§14) ============================ -->
     <string name="onboarding_skip">Atla</string>
@@ -203,7 +204,7 @@
 
     <string name="onboarding_start_title">Nasıl başlamak istersiniz?</string>
     <string name="onboarding_start_demo">Örnek gemiyi yükle (MV Example)</string>
-    <string name="onboarding_start_demo_desc">Göz atmak için beş güverte ve yaklaşık altmış ekipman</string>
+    <string name="onboarding_start_demo_desc">Göz atmak için beş güverte ve yaklaşık yüz ekipman</string>
     <string name="onboarding_start_create">Kendi gemimi oluştur</string>
     <string name="onboarding_start_create_desc">Gemiyi girin ve boş bir kayıtla başlayın</string>
     <string name="onboarding_demo_loading">Örnek gemi yükleniyor…</string>

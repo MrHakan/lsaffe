@@ -13,6 +13,7 @@ import com.deckwatch.feature.settings.settings.DUE_LEAD_TIME_RANGE
 import com.deckwatch.feature.settings.settings.SettingsViewModel
 import com.deckwatch.feature.settings.settings.tagFormatExample
 import com.google.common.truth.Truth.assertThat
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -25,7 +26,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
 
 /**
  * Write-through for every §18 setter.
@@ -160,7 +160,7 @@ class SettingsViewModelTest {
 
         vm.setTagNumberFormat("   ")
         advanceUntilIdle()
-        assertThat(repository.get().tagNumberFormat).isEqualTo("{PREFIX}-{DECK}-{NNN}")
+        assertThat(repository.get().tagNumberFormat).isEqualTo("{PREFIX}-{DECK}-{NN}")
     }
 
     @Test
@@ -199,7 +199,7 @@ class SettingsViewModelTest {
 
     @Test
     fun `tag format example substitutes the documented placeholders`() {
-        assertThat(tagFormatExample("{PREFIX}-{DECK}-{NNN}")).isEqualTo("FE-UD-003")
+        assertThat(tagFormatExample("{PREFIX}-{DECK}-{NN}")).isEqualTo("FE-UD-03")
         assertThat(tagFormatExample("{PREFIX}{NN}")).isEqualTo("FE03")
         // An unknown placeholder is left visible rather than blanked, so a typo shows up as itself.
         assertThat(tagFormatExample("{SHIP}-{PREFIX}")).isEqualTo("{SHIP}-FE")

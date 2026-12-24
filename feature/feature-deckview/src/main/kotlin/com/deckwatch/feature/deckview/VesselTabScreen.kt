@@ -5,8 +5,8 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,12 +18,16 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,8 +48,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.deckwatch.core.common.Dates
-import com.deckwatch.core.designsystem.components.DeckWatchListRow
 import com.deckwatch.core.designsystem.components.ConditionLabels
+import com.deckwatch.core.designsystem.components.DeckWatchListRow
 import com.deckwatch.core.designsystem.components.DeckWatchTopBar
 import com.deckwatch.core.designsystem.components.EmptyState
 import com.deckwatch.core.designsystem.theme.Dimens
@@ -72,6 +76,7 @@ import com.deckwatch.feature.equipment.EquipmentBottomSheet
 import com.deckwatch.feature.vessel.list.VesselListModeScreen
 import com.deckwatch.feature.vessel.selector.VesselSelector
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Where the "add equipment here" flow of §7.5 was invoked. */
 private data class AddTarget(val deckId: String, val zoneId: String?, val posX: Float, val posY: Float)
@@ -107,6 +112,8 @@ fun VesselTabScreen(
     val density = LocalDensity.current
     val reduceMotion = rememberReducedMotion()
 
+    val snackbarHostState = remember { SnackbarHostState() }
+    val resources = LocalContext.current.resources
     var selectedEquipmentId by rememberSaveable { mutableStateOf<String?>(null) }
     var markerChoices by remember { mutableStateOf<List<String>>(emptyList()) }
     var addTarget by remember { mutableStateOf<AddTarget?>(null) }
@@ -141,8 +148,9 @@ fun VesselTabScreen(
             val targetPan = if (deckMode) {
                 Offset.Zero
             } else {
-                val levelStep = with(density) { DeckRenderDefaults.DeckHeight.toPx() } *
-                    targetZoom * transform.spread
+                // The separation follows the viewport, so it is read back from the frame on screen.
+                val drawn = layoutHolder.layout
+                val levelStep = if (drawn == null) 0f else drawn.projection.levelStepPx / drawn.zoom * targetZoom
                 StackLayout.panToCentre(deck.levelZ, state.model.decks.size, levelStep)
             }
             transform.flyTo(
@@ -162,12 +170,12 @@ fun VesselTabScreen(
 
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             DeckWatchTopBar(
                 title = stringResource(R.string.deckview_title),
-                subtitle = state.vessel?.name,
+                titleContent = { VesselSelector(onAddVessel = onCreateVessel) },
                 actions = {
-                    VesselSelector()
                     IconButton(
                         onClick = {
                             val deck = state.activeDeck
@@ -246,12 +254,12 @@ fun VesselTabScreen(
         },
         bottomBar = {
             val deck = state.activeDeck
-            if (deck != null && state.mode != DeckViewMode.LIST) {
+            if (!state.model.isEmpty && state.mode != DeckViewMode.LIST) {
                 DeckBottomControls(
                     yawDeg = { transform.yawDeg },
                     onTurn = transform::yawBy,
                     onLevel = transform::levelYaw,
-                    onAdd = { addTarget = AddTarget(deck.deckId, null, PLAN_CENTRE, PLAN_CENTRE) },
+                    onAdd = deck?.let { { addTarget = AddTarget(it.deckId, null, PLAN_CENTRE, PLAN_CENTRE) } },
                 )
             }
         },
@@ -355,6 +363,10 @@ fun VesselTabScreen(
     }
 
     if (sheetEquipmentId != null) {
+        // Read while the item is still on the deck: by the time the delete lands, its marker is gone.
+        val sheetTag = remember(sheetEquipmentId) {
+            state.model.decks.flatMap { it.markers }.firstOrNull { it.equipmentId == sheetEquipmentId }?.tag
+        }
         EquipmentBottomSheet(
             equipmentId = sheetEquipmentId,
             onDismiss = {
@@ -363,6 +375,21 @@ fun VesselTabScreen(
             },
             onGraded = viewModel::onSweepGraded,
             onOpenFullDetail = onOpenEquipmentDetail,
+            // C10: a delete is undoable for ten seconds. The sheet has always handed the undo over;
+            // nothing here took it, so a mis-tap on Delete was final.
+            onDeleted = { _, undo ->
+                val tag = sheetTag ?: resources.getString(R.string.deckview_deleted_unknown)
+                scope.launch {
+                    val result = withTimeoutOrNull(UNDO_MILLIS) {
+                        snackbarHostState.showSnackbar(
+                            message = resources.getString(R.string.deckview_deleted, tag),
+                            actionLabel = resources.getString(R.string.deckview_undo),
+                            duration = SnackbarDuration.Indefinite,
+                        )
+                    }
+                    if (result == SnackbarResult.ActionPerformed) undo()
+                }
+            },
         )
     }
 
@@ -515,6 +542,7 @@ private fun DeckCanvasArea(
                 model = state.model,
                 transform = transform,
                 deckMode = deckMode,
+                activeDeckId = activeDeckId,
                 deckNodes = deckNodes,
                 markerNodes = markerNodes,
                 modifier = Modifier.fillMaxSize(),
@@ -593,4 +621,5 @@ private fun presetDisplayName(context: android.content.Context, preset: PlanPres
 private const val TURKISH_LANGUAGE = "tr"
 private const val PLAN_CENTRE = 0.5f
 
-/** Double-tap zoom-to-fit target: enough that a deck fills the viewport comfortably. */
+/** DESIGN_OVERHAUL rule 8: soft deletes can be taken back for ten seconds. */
+private const val UNDO_MILLIS = 10_000L

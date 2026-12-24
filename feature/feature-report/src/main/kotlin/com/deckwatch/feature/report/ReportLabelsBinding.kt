@@ -2,11 +2,17 @@ package com.deckwatch.feature.report
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import com.deckwatch.core.model.ClassSociety
 import com.deckwatch.core.model.ConditionGrade
 import com.deckwatch.core.model.DeficiencyStatus
+import com.deckwatch.core.model.FlagState
 import com.deckwatch.core.model.PerformedBy
 import com.deckwatch.core.model.Severity
 import com.deckwatch.core.model.TaskStatus
+import com.deckwatch.core.model.VesselType
+import com.deckwatch.feature.inspection.DueSegment
+import com.deckwatch.feature.inspection.R as InspectionR
+import com.deckwatch.feature.vessel.common.label
 
 /**
  * Fills [ReportLabels] from `strings.xml`, so an exported report comes out in the officer's
@@ -140,6 +146,17 @@ fun rememberReportLabels(): ReportLabels = ReportLabels(
         PerformedBy.MANUFACTURER to stringResource(R.string.report_by_manufacturer),
         PerformedBy.RO_SURVEYOR_ATTENDING to stringResource(R.string.report_by_ro_surveyor),
         PerformedBy.SHORE_FACILITY to stringResource(R.string.report_by_shore_facility),
+    ),
+    // The words the officer picked these by: the vessel form's and the Work tab's own.
+    flagNames = FlagState.entries.associateWith { it.label() },
+    vesselTypeNames = VesselType.entries.associateWith { it.label() },
+    classNames = ClassSociety.entries.associateWith { it.label() },
+    segmentNames = mapOf(
+        DueSegment.OVERDUE to stringResource(InspectionR.string.due_segment_overdue),
+        DueSegment.THIS_WEEK to stringResource(InspectionR.string.due_segment_week),
+        DueSegment.THIS_MONTH to stringResource(InspectionR.string.due_segment_month),
+        DueSegment.BEFORE_SURVEY to stringResource(InspectionR.string.due_segment_survey),
+        DueSegment.PLANNED to stringResource(InspectionR.string.due_segment_planned),
     ),
 )
 

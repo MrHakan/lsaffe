@@ -89,3 +89,6 @@ data class VesselDueContext(
             VesselDueContext(vessel.flag, vessel.safetyEquipmentCertExpiry)
     }
 }
+
+/** One task on one item of equipment — the identity of a job across its occurrences. */
+data class EquipmentTask(val equipmentId: String, val taskKey: String)

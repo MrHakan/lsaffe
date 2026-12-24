@@ -2,6 +2,7 @@ package com.deckwatch.feature.notes
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,35 +14,31 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.deckwatch.core.designsystem.components.DeckWatchTopBar
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.deckwatch.core.designsystem.theme.ConditionColors
+import com.deckwatch.core.designsystem.components.DeckWatchTopBar
 import com.deckwatch.core.designsystem.theme.Dimens
 import com.deckwatch.core.model.RegulationSection
 import com.deckwatch.feature.notes.equipment.EquipmentGuideScreen
@@ -58,10 +55,9 @@ import com.deckwatch.feature.notes.equipment.EquipmentTypeDetailScreen
  *
  * ### Chrome — DESIGN_OVERHAUL rule 2
  *
- * One title line, a back button on every destination below Home, and at most two actions: the
- * interval quick reference (§8.3) and "search", which puts the cursor in the Home search field
- * rather than opening a second search surface (rule 9 — the field is already the first thing on
- * the screen; the action is for the officer who scrolled past it).
+ * One title line and a back button on every destination below Home. There are no icon actions: search
+ * is a field at the top of Home (rule 9), and the interval table (§8.3) is a tile beside the equipment
+ * guide, with its name on it instead of a clock.
  *
  * @param onShowEquipmentForCard invoked with a card's `appliesToTypeKeys` when the officer asks to
  *   see their own equipment of those types (§8.2). Wired to the Vessel tab later.
@@ -79,6 +75,7 @@ fun NotesScreen(
     chromeViewModel: NotesChromeViewModel = hiltViewModel(),
 ) {
     val footerVisible by chromeViewModel.footerVisible.collectAsStateWithLifecycle()
+    val disclaimerPending by chromeViewModel.disclaimerPending.collectAsStateWithLifecycle()
     var confirmingFooterDismiss by rememberSaveable { mutableStateOf(false) }
     // A stack, because the equipment guide is two deep (group, then one type): back has to pop one
     // step, not jump all the way home from a type page.
@@ -98,9 +95,6 @@ fun NotesScreen(
     var openCardWithComposer by rememberSaveable { mutableStateOf(false) }
     var disclaimerAcknowledged by rememberSaveable { mutableStateOf(false) }
 
-    // Bumped by the top bar's search action; the Home screen focuses its field on every change.
-    var focusSearchSignal by rememberSaveable { mutableIntStateOf(0) }
-
     BackHandler(enabled = backStack.isNotEmpty(), onBack = pop)
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -108,31 +102,10 @@ fun NotesScreen(
             title = headerTitle(destination),
             onBack = pop.takeIf { backStack.isNotEmpty() },
             backContentDescription = stringResource(R.string.notes_action_back),
-            actions = {
-                if (destination == NotesDestination.Home) {
-                    IconButton(
-                        onClick = { focusSearchSignal++ },
-                        modifier = Modifier.size(Dimens.TouchTargetMin),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Search,
-                            contentDescription = stringResource(R.string.notes_action_search),
-                        )
-                    }
-                    IconButton(
-                        onClick = { push(NotesDestination.Intervals) },
-                        modifier = Modifier.size(Dimens.TouchTargetMin),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Schedule,
-                            contentDescription = stringResource(R.string.notes_open_intervals),
-                        )
-                    }
-                }
-            },
         )
 
-        if (!disclaimerAcknowledged) {
+        val showBanner = disclaimerPending && !disclaimerAcknowledged
+        if (showBanner) {
             DisclaimerBanner(
                 onAcknowledge = {
                     disclaimerAcknowledged = true
@@ -150,7 +123,7 @@ fun NotesScreen(
                         openCardWithComposer = false
                     },
                     onEquipmentGuideClick = { push(NotesDestination.Equipment()) },
-                    focusSearchSignal = focusSearchSignal,
+                    onIntervalsClick = { push(NotesDestination.Intervals) },
                     onTypeClick = { push(NotesDestination.TypeDetail(it)) },
                     onNoteClick = {
                         openNoteId = it
@@ -209,7 +182,9 @@ fun NotesScreen(
             }
         }
 
-        if (footerVisible) {
+        // Never both: the banner and the strip carry the same words, and together they left a phone
+        // with one third of its screen for the rules.
+        if (footerVisible && !showBanner) {
             NotesFooterDisclaimer(onDismiss = { confirmingFooterDismiss = true })
         }
     }
@@ -258,36 +233,38 @@ private fun headerTitle(destination: NotesDestination): String = when (destinati
 }
 
 /**
- * Shown on first entry to the Notes tab — §8.5. Amber is the app's single "needs your attention"
- * accent (§14); the body is §17.6 verbatim.
+ * Shown on first entry to the Notes tab — §8.5. Buff is the chart's caution ground (§14); the body
+ * is §17.6 verbatim.
  */
 @Composable
 private fun DisclaimerBanner(onAcknowledge: () -> Unit, modifier: Modifier = Modifier) {
-    val accent = ConditionColors.Monitor
+    val scheme = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(Dimens.SpacingM)
             .clip(RoundedCornerShape(Dimens.CardCorner))
-            .background(accent.copy(alpha = BannerTintAlpha))
+            .background(scheme.tertiaryContainer)
             .padding(Dimens.SpacingM),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = Icons.Filled.WarningAmber,
                 contentDescription = null,
-                tint = accent,
+                tint = scheme.onTertiaryContainer,
                 modifier = Modifier.size(BannerIconSize),
             )
             Text(
                 text = stringResource(R.string.notes_disclaimer_title),
                 style = MaterialTheme.typography.titleSmall,
+                color = scheme.onTertiaryContainer,
                 modifier = Modifier.padding(start = Dimens.SpacingS),
             )
         }
         Text(
             text = stringResource(R.string.notes_disclaimer_body),
             style = MaterialTheme.typography.bodySmall,
+            color = scheme.onTertiaryContainer,
             modifier = Modifier.padding(top = Dimens.SpacingS),
         )
         Row(
@@ -305,45 +282,65 @@ private fun DisclaimerBanner(onAcknowledge: () -> Unit, modifier: Modifier = Mod
 }
 
 /**
- * The disclaimer strip at the foot of the tab — §8.5. Never truncated: the wording is §17.6
- * verbatim and a shortened disclaimer is not the disclaimer.
+ * The disclaimer strip at the foot of the tab — §8.5.
  *
- * It can be dismissed, because repeating it under every screen costs a third of a phone display
- * on the tab an officer reads most. Dismissing it removes the repetition, not the disclaimer: the
- * first-entry banner still requires an acknowledgement on a fresh install, and More → About
- * carries the full text permanently.
+ * One line that names it, opening to the full §17.6 wording. The text is never shortened — a shortened
+ * disclaimer is not the disclaimer — so the strip carries its *title*, and the words themselves are
+ * either all there or one tap away. They used to stand open under every screen, which cost a third of
+ * the display on the tab an officer reads most.
+ *
+ * Hiding it removes the repetition, not the disclaimer: a fresh install still has to accept it, and
+ * More → About carries it permanently.
  */
 @Composable
 private fun NotesFooterDisclaimer(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
     ) {
         Column {
-            HorizontalDivider()
-            // The close button sits beside the text rather than above it: a row of its own would
-            // make the strip taller than it already is, which is the thing being complained about.
-            Row(verticalAlignment = Alignment.Top) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = Dimens.TouchTargetMin)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = stringResource(
+                            if (expanded) R.string.notes_disclaimer_collapse else R.string.notes_disclaimer_expand,
+                        ),
+                        onClick = { expanded = !expanded },
+                    )
+                    .padding(horizontal = Dimens.SpacingL),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.notes_disclaimer_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    imageVector = if (expanded) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
+                    contentDescription = null,
+                )
+            }
+            if (expanded) {
                 Text(
                     text = stringResource(R.string.notes_disclaimer_body),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(
-                            start = Dimens.SpacingM,
-                            top = Dimens.SpacingS,
-                            bottom = Dimens.SpacingS,
-                        ),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = Dimens.SpacingL),
                 )
-                IconButton(
+                TextButton(
                     onClick = onDismiss,
-                    modifier = Modifier.size(Dimens.TouchTargetMin),
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .padding(horizontal = Dimens.SpacingS)
+                        .heightIn(min = Dimens.TouchTargetMin),
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.notes_disclaimer_hide),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Text(
+                        text = stringResource(R.string.notes_disclaimer_hide),
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
                     )
                 }
             }
@@ -352,7 +349,6 @@ private fun NotesFooterDisclaimer(onDismiss: () -> Unit, modifier: Modifier = Mo
 }
 
 /** Kept out of the shared [NotesComponents] file: only the banner and the footer use these. */
-private const val BannerTintAlpha = 0.16f
 private val BannerIconSize = 20.dp
 
 /**

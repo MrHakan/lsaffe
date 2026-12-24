@@ -11,6 +11,9 @@ dependencies {
     // module's public API rather than an implementation detail.
     api(project(":core:core-model"))
 
+    // The tag-numbering format is a setting — §18.
+    implementation(project(":core:core-datastore"))
+
     // Condition chips, task rows and the attribute form use icons outside the material-icons-core set.
     implementation(libs.androidx.compose.material.icons.extended)
 

@@ -9,13 +9,13 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -39,9 +39,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.deckwatch.core.datastore.PhotoQuality
 import com.deckwatch.core.designsystem.components.DeckWatchListRow
 import com.deckwatch.core.designsystem.components.DeckWatchTopBar
+import com.deckwatch.core.designsystem.components.GroupDivider
+import com.deckwatch.core.designsystem.components.ListGroup
 import com.deckwatch.core.designsystem.components.SectionHeader
 import com.deckwatch.core.designsystem.theme.Dimens
 import com.deckwatch.core.model.AppLanguage
@@ -117,169 +118,129 @@ fun SettingsScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
-        LazyColumn(modifier = Modifier.padding(padding).fillMaxSize()) {
-            item { SectionHeader(stringResource(R.string.settings_section_appearance)) }
+        LazyColumn(
+            modifier = Modifier.padding(padding).fillMaxSize(),
+            contentPadding = PaddingValues(bottom = Dimens.SpacingXl),
+        ) {
             item {
-                SegmentedSettingRow(
-                    title = stringResource(R.string.settings_theme),
-                    options = ThemeMode.entries,
-                    selected = state.themeMode,
-                    label = { themeLabel(it) },
-                    onSelect = viewModel::setThemeMode,
-                )
+                SectionHeader(stringResource(R.string.settings_section_appearance))
+                ListGroup {
+                    SegmentedSettingRow(
+                        title = stringResource(R.string.settings_theme),
+                        options = ThemeMode.entries,
+                        selected = state.themeMode,
+                        label = { themeLabel(it) },
+                        onSelect = viewModel::setThemeMode,
+                    )
+                    GroupDivider()
+                    SwitchSettingRow(
+                        title = stringResource(R.string.settings_theme_schedule),
+                        subtitle = stringResource(R.string.settings_theme_schedule_desc),
+                        checked = state.themeFollowSchedule,
+                        onCheckedChange = viewModel::setThemeFollowSchedule,
+                    )
+                    GroupDivider()
+                    SegmentedSettingRow(
+                        title = stringResource(R.string.settings_language),
+                        subtitle = restartHint,
+                        options = AppLanguage.entries,
+                        selected = state.language,
+                        label = { languageLabel(it) },
+                        onSelect = { language ->
+                            viewModel.setLanguage(language)
+                            val appliedByPlatform = AppLocale.apply(context, language)
+                            if (!appliedByPlatform) context.findActivity()?.recreate()
+                        },
+                    )
+                    GroupDivider()
+                    SegmentedSettingRow(
+                        title = stringResource(R.string.settings_density),
+                        options = ListDensity.entries,
+                        selected = state.density,
+                        label = { densityLabel(it) },
+                        onSelect = viewModel::setDensity,
+                    )
+                }
             }
             item {
-                SwitchSettingRow(
-                    title = stringResource(R.string.settings_theme_schedule),
-                    subtitle = stringResource(R.string.settings_theme_schedule_desc),
-                    checked = state.themeFollowSchedule,
-                    onCheckedChange = viewModel::setThemeFollowSchedule,
-                )
+                SectionHeader(stringResource(R.string.settings_section_work))
+                ListGroup {
+                    SliderSettingRow(
+                        title = stringResource(R.string.settings_lead_time),
+                        subtitle = stringResource(R.string.settings_lead_time_desc),
+                        valueLabel = stringResource(R.string.settings_lead_time_value, state.dueLeadTimeDays),
+                        value = state.dueLeadTimeDays.coerceIn(DUE_LEAD_TIME_RANGE).toFloat(),
+                        range = DUE_LEAD_TIME_RANGE.first.toFloat()..DUE_LEAD_TIME_RANGE.last.toFloat(),
+                        steps = DUE_LEAD_TIME_RANGE.last - DUE_LEAD_TIME_RANGE.first - 1,
+                        onValueChange = { viewModel.setDueLeadTimeDays(it.roundToInt()) },
+                    )
+                    GroupDivider()
+                    SwitchSettingRow(
+                        title = stringResource(R.string.settings_notifications),
+                        subtitle = stringResource(R.string.settings_notifications_desc),
+                        checked = state.notificationsEnabled,
+                        onCheckedChange = { enabled ->
+                            viewModel.setNotificationsEnabled(enabled)
+                            if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                !hasNotificationPermission(context)
+                            ) {
+                                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        },
+                    )
+                    GroupDivider()
+                    DeckWatchListRow(
+                        title = stringResource(R.string.settings_notification_time),
+                        subtitle = formatTime(state.notificationHour, state.notificationMinute),
+                        onClick = { showTimePicker = true },
+                    )
+                    GroupDivider()
+                    ChipSettingRow(
+                        title = stringResource(R.string.settings_default_flag),
+                        subtitle = stringResource(R.string.settings_default_flag_desc),
+                        options = FlagState.entries,
+                        selected = state.defaultFlag,
+                        label = { flagLabel(it) },
+                        onSelect = viewModel::setDefaultFlag,
+                    )
+                }
             }
             item {
-                SegmentedSettingRow(
-                    title = stringResource(R.string.settings_language),
-                    options = AppLanguage.entries,
-                    selected = state.language,
-                    label = { languageLabel(it) },
-                    onSelect = { language ->
-                        viewModel.setLanguage(language)
-                        val appliedByPlatform = AppLocale.apply(context, language)
-                        if (!appliedByPlatform) context.findActivity()?.recreate()
-                    },
-                )
+                SectionHeader(stringResource(R.string.settings_section_deckview))
+                ListGroup {
+                    SliderSettingRow(
+                        title = stringResource(R.string.settings_iso_angle),
+                        subtitle = stringResource(R.string.settings_iso_angle_desc),
+                        valueLabel = stringResource(R.string.settings_iso_angle_value, state.isoAngleDeg.roundToInt()),
+                        value = state.isoAngleDeg,
+                        range = ISO_ANGLE_MIN..ISO_ANGLE_MAX,
+                        steps = ISO_ANGLE_STEPS,
+                        onValueChange = viewModel::setIsoAngleDeg,
+                    )
+                    GroupDivider()
+                    SwitchSettingRow(
+                        title = stringResource(R.string.settings_grid_snap),
+                        subtitle = stringResource(R.string.settings_grid_snap_desc),
+                        checked = state.gridSnapEnabled,
+                        onCheckedChange = viewModel::setGridSnapEnabled,
+                    )
+                }
             }
             item {
-                Text(
-                    text = restartHint,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = Dimens.SpacingL, vertical = Dimens.SpacingXs),
-                )
-            }
-            item {
-                SegmentedSettingRow(
-                    title = stringResource(R.string.settings_density),
-                    options = ListDensity.entries,
-                    selected = state.density,
-                    label = { densityLabel(it) },
-                    onSelect = viewModel::setDensity,
-                )
-            }
-            item { HorizontalDivider() }
-
-            item { SectionHeader(stringResource(R.string.settings_section_work)) }
-            item {
-                SliderSettingRow(
-                    title = stringResource(R.string.settings_lead_time),
-                    subtitle = stringResource(R.string.settings_lead_time_desc),
-                    valueLabel = stringResource(R.string.settings_lead_time_value, state.dueLeadTimeDays),
-                    value = state.dueLeadTimeDays.coerceIn(DUE_LEAD_TIME_RANGE).toFloat(),
-                    range = DUE_LEAD_TIME_RANGE.first.toFloat()..DUE_LEAD_TIME_RANGE.last.toFloat(),
-                    steps = DUE_LEAD_TIME_RANGE.last - DUE_LEAD_TIME_RANGE.first - 1,
-                    onValueChange = { viewModel.setDueLeadTimeDays(it.roundToInt()) },
-                )
-            }
-            item {
-                SwitchSettingRow(
-                    title = stringResource(R.string.settings_notifications),
-                    subtitle = stringResource(R.string.settings_notifications_desc),
-                    checked = state.notificationsEnabled,
-                    onCheckedChange = { enabled ->
-                        viewModel.setNotificationsEnabled(enabled)
-                        if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                            !hasNotificationPermission(context)
-                        ) {
-                            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }
-                    },
-                )
-            }
-            item {
-                DeckWatchListRow(
-                    title = stringResource(R.string.settings_notification_time),
-                    subtitle = formatTime(state.notificationHour, state.notificationMinute),
-                    onClick = { showTimePicker = true },
-                )
-            }
-            item {
-                ChipSettingRow(
-                    title = stringResource(R.string.settings_default_flag),
-                    subtitle = stringResource(R.string.settings_default_flag_desc),
-                    options = FlagState.entries,
-                    selected = state.defaultFlag,
-                    label = { flagLabel(it) },
-                    onSelect = viewModel::setDefaultFlag,
-                )
-            }
-            item { HorizontalDivider() }
-
-            item { SectionHeader(stringResource(R.string.settings_section_deckview)) }
-            item {
-                SliderSettingRow(
-                    title = stringResource(R.string.settings_iso_angle),
-                    subtitle = stringResource(R.string.settings_iso_angle_desc),
-                    valueLabel = stringResource(R.string.settings_iso_angle_value, state.isoAngleDeg.roundToInt()),
-                    value = state.isoAngleDeg,
-                    range = ISO_ANGLE_MIN..ISO_ANGLE_MAX,
-                    steps = ISO_ANGLE_STEPS,
-                    onValueChange = viewModel::setIsoAngleDeg,
-                )
-            }
-            item {
-                SwitchSettingRow(
-                    title = stringResource(R.string.settings_grid_snap),
-                    subtitle = stringResource(R.string.settings_grid_snap_desc),
-                    checked = state.gridSnapEnabled,
-                    onCheckedChange = viewModel::setGridSnapEnabled,
-                )
-            }
-            item { HorizontalDivider() }
-
-            item { SectionHeader(stringResource(R.string.settings_section_records)) }
-            item {
-                TagFormatRow(
-                    value = tagFormatDraft ?: state.tagNumberFormat,
-                    onValueChange = { typed ->
-                        tagFormatDraft = typed
-                        // Committed on every keystroke: DataStore writes are cheap, and an officer
-                        // who types a format and then backs out has still saved it. The repository
-                        // falls back to the default for a blank value, so an empty field cannot
-                        // produce untraceable tags.
-                        viewModel.setTagNumberFormat(typed)
-                    },
-                )
-            }
-            item {
-                ChipSettingRow(
-                    title = stringResource(R.string.settings_photo_quality),
-                    options = PhotoQuality.ALL,
-                    selected = state.photoQuality,
-                    label = { photoQualityLabel(it) },
-                    onSelect = viewModel::setPhotoQuality,
-                )
-            }
-            item {
-                SegmentedSettingRow(
-                    title = stringResource(R.string.settings_units),
-                    options = listOf(true, false),
-                    selected = state.metricUnits,
-                    label = { metric ->
-                        stringResource(
-                            if (metric) R.string.settings_units_metric else R.string.settings_units_imperial,
-                        )
-                    },
-                    onSelect = viewModel::setMetricUnits,
-                )
-            }
-            item {
-                SegmentedSettingRow(
-                    title = stringResource(R.string.settings_first_day),
-                    options = FIRST_DAY_CHOICES,
-                    selected = state.firstDayOfWeek.takeIf { it in FIRST_DAY_CHOICES } ?: FIRST_DAY_CHOICES.first(),
-                    label = { dayLabel(it) },
-                    onSelect = viewModel::setFirstDayOfWeek,
-                )
+                SectionHeader(stringResource(R.string.settings_section_records))
+                ListGroup {
+                    TagFormatRow(
+                        value = tagFormatDraft ?: state.tagNumberFormat,
+                        onValueChange = { typed ->
+                            tagFormatDraft = typed
+                            // Committed on every keystroke: DataStore writes are cheap, and an officer
+                            // who types a format and then backs out has still saved it. The repository
+                            // falls back to the default for a blank value, so an empty field cannot
+                            // produce untraceable tags.
+                            viewModel.setTagNumberFormat(typed)
+                        },
+                    )
+                }
             }
         }
     }
@@ -380,24 +341,6 @@ private fun flagLabel(flag: FlagState): String = stringResource(
     },
 )
 
-@Composable
-private fun photoQualityLabel(quality: String): String = stringResource(
-    when (quality) {
-        PhotoQuality.LOW -> R.string.settings_photo_low
-        PhotoQuality.HIGH -> R.string.settings_photo_high
-        else -> R.string.settings_photo_medium
-    },
-)
-
-@Composable
-private fun dayLabel(isoDay: Int): String = stringResource(
-    when (isoDay) {
-        SATURDAY -> R.string.settings_day_saturday
-        SUNDAY -> R.string.settings_day_sunday
-        else -> R.string.settings_day_monday
-    },
-)
-
 /** 24-hour, zero-padded — the only unambiguous way to write a time on a ship. */
 internal fun formatTime(hour: Int, minute: Int): String =
     String.format(Locale.US, "%02d:%02d", hour, minute)
@@ -423,6 +366,3 @@ private const val ISO_ANGLE_MAX = 35f
 
 /** One stop per degree. */
 private const val ISO_ANGLE_STEPS = 34
-
-private const val SATURDAY = 6
-private const val SUNDAY = 7

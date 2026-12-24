@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.deckwatch.core.common.DispatcherProvider
 import com.deckwatch.core.common.due.DueEngine
 import com.deckwatch.core.common.due.EngineResult
+import com.deckwatch.core.common.due.EquipmentTask
 import com.deckwatch.core.common.due.VesselDueContext
 import com.deckwatch.core.common.repository.MaintenanceRepository
 import com.deckwatch.core.database.DeckWatchDatabase
@@ -100,6 +101,10 @@ class MaintenanceRepositoryImpl @Inject constructor(
 
     override fun observeOpenInstancesForVessel(vesselId: String): Flow<List<TaskInstance>> =
         taskInstanceDao.observeOpenForVessel(vesselId).map { rows -> rows.map { it.toModel() } }
+
+    override fun observeCompletedTasks(vesselId: String): Flow<Set<EquipmentTask>> =
+        taskInstanceDao.observeCompletedForVessel(vesselId)
+            .map { rows -> rows.mapTo(LinkedHashSet()) { EquipmentTask(it.equipmentId, it.taskKey) } }
 
     override suspend fun upsertInstances(instances: List<TaskInstance>) =
         withContext(dispatchers.io) {

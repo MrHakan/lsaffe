@@ -10,10 +10,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.deckwatch.core.designsystem.theme.ConditionColors
 import com.deckwatch.core.designsystem.theme.Dimens
+import com.deckwatch.core.designsystem.theme.contentColorOn
 import com.deckwatch.core.designsystem.theme.tagTextStyle
 import com.deckwatch.feature.deckview.model.DeckNode
 
@@ -96,9 +98,9 @@ private fun DeckPill(
     Row(
         modifier = Modifier
             .heightIn(min = Dimens.TouchTargetMin)
-            .widthIn(min = Dimens.TouchTargetMin)
+            .width(PILL_WIDTH * LocalDensity.current.fontScale.coerceAtLeast(1f))
             .clip(RoundedCornerShape(Dimens.ChipCorner))
-            .background(if (selected) scheme.primaryContainer else scheme.surfaceContainerHigh)
+            .background(if (selected) scheme.primaryContainer else scheme.surface)
             .border(
                 width = if (selected) 2.dp else 1.dp,
                 color = if (selected) scheme.primary else scheme.outlineVariant,
@@ -112,8 +114,8 @@ private fun DeckPill(
     ) {
         Box(
             modifier = Modifier
-                .size(DOT_SIZE)
-                .clip(CircleShape)
+                .size(width = SWATCH_WIDTH, height = SWATCH_HEIGHT)
+                .clip(RoundedCornerShape(Dimens.PlateCorner))
                 .background(ConditionColors.of(deck.worstCondition)),
         )
         Text(
@@ -122,19 +124,24 @@ private fun DeckPill(
             color = if (selected) scheme.onPrimaryContainer else scheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Clip,
+            modifier = Modifier.weight(1f),
         )
         if (deck.overdueCount > 0) {
             Box(
                 modifier = Modifier
-                    .size(BADGE_SIZE)
-                    .clip(CircleShape)
-                    .background(ConditionColors.OutOfService),
+                    .heightIn(min = BADGE_SIZE)
+                    .widthIn(min = BADGE_SIZE)
+                    .clip(RoundedCornerShape(Dimens.ChipCorner))
+                    .background(ConditionColors.OutOfService)
+                    .padding(horizontal = BADGE_PADDING),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
+                    // Two digits fit, so they are shown: "9+" on every deck of a neglected ship tells
+                    // the officer nothing about which one to walk to first.
                     text = if (deck.overdueCount > MAX_BADGE) "$MAX_BADGE+" else "${deck.overdueCount}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = scheme.surface,
+                    color = contentColorOn(ConditionColors.OutOfService),
                     maxLines = 1,
                 )
             }
@@ -142,7 +149,10 @@ private fun DeckPill(
     }
 }
 
-private val DOT_SIZE = 10.dp
-private val BADGE_SIZE = 18.dp
-private const val MAX_BADGE = 9
+private val PILL_WIDTH = 78.dp
+private val SWATCH_WIDTH = 5.dp
+private val SWATCH_HEIGHT = 22.dp
+private val BADGE_SIZE = 20.dp
+private val BADGE_PADDING = 4.dp
+private const val MAX_BADGE = 99
 private const val SWIPE_THRESHOLD_PX = 90f

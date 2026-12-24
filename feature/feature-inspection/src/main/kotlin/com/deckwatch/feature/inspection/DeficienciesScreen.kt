@@ -3,6 +3,7 @@ package com.deckwatch.feature.inspection
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -18,14 +20,10 @@ import androidx.compose.material.icons.filled.DirectionsBoat
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,11 +42,12 @@ import com.deckwatch.core.common.Dates
 import com.deckwatch.core.designsystem.components.ConditionDot
 import com.deckwatch.core.designsystem.components.DateField
 import com.deckwatch.core.designsystem.components.DeckWatchListRow
-import com.deckwatch.core.designsystem.components.DeckWatchTopBar
 import com.deckwatch.core.designsystem.components.DeficiencyStatusChip
 import com.deckwatch.core.designsystem.components.EmptyState
+import com.deckwatch.core.designsystem.components.PrimaryFab
 import com.deckwatch.core.designsystem.components.SeverityChip
 import com.deckwatch.core.designsystem.components.SymbolTile
+import com.deckwatch.core.designsystem.theme.ConditionColors
 import com.deckwatch.core.designsystem.theme.Dimens
 import com.deckwatch.core.model.ConditionGrade
 import com.deckwatch.core.model.Deficiency
@@ -61,11 +60,16 @@ import com.deckwatch.core.model.Severity
  * Severity-sorted, with one primary action ("Raise deficiency") and an edit dialog that records the
  * corrective action and target date — the target date through the shared [DateField], never typed
  * (DESIGN_OVERHAUL rule 4) — and closes the finding with a name and a date.
+ *
+ * @param onBack null while the screen is a page of the Work tab, which has nothing to go back to.
+ * @param tabs the Work tab's page switcher, drawn under the bar.
  */
 @Composable
 fun DeficienciesScreen(
-    onBack: () -> Unit = {},
+    onBack: (() -> Unit)? = {},
     modifier: Modifier = Modifier,
+    onAddVessel: () -> Unit = {},
+    tabs: @Composable () -> Unit = {},
     viewModel: DeficienciesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -76,24 +80,26 @@ fun DeficienciesScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            DeckWatchTopBar(
+            WorkTopBar(
                 title = stringResource(R.string.deficiencies_title),
                 onBack = onBack,
-                backContentDescription = stringResource(R.string.insp_action_back),
+                onAddVessel = onAddVessel,
             )
         },
         floatingActionButton = {
-            if (state.hasVessel) {
-                ExtendedFloatingActionButton(
+            // The empty state carries the same button; two of them would be two primary actions.
+            if (state.hasVessel && (tab == CLOSED_TAB || state.open.isNotEmpty())) {
+                PrimaryFab(
+                    text = stringResource(R.string.deficiencies_new),
+                    icon = Icons.Filled.Add,
                     onClick = { raising = true },
-                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                    text = { Text(stringResource(R.string.deficiencies_new)) },
-                    modifier = Modifier.heightIn(min = Dimens.TouchTargetPrimary),
                 )
             }
         },
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+            tabs()
+            if (state.loading) return@Column
             if (!state.hasVessel) {
                 EmptyState(
                     icon = Icons.Filled.DirectionsBoat,
@@ -102,20 +108,12 @@ fun DeficienciesScreen(
                 )
                 return@Column
             }
-            TabRow(selectedTabIndex = tab) {
-                Tab(
-                    selected = tab == 0,
-                    onClick = { tab = 0 },
-                    modifier = Modifier.heightIn(min = Dimens.TouchTargetMin),
-                    text = { Text("${stringResource(R.string.deficiencies_tab_open)}  ${state.open.size}") },
-                )
-                Tab(
-                    selected = tab == 1,
-                    onClick = { tab = 1 },
-                    modifier = Modifier.heightIn(min = Dimens.TouchTargetMin),
-                    text = { Text("${stringResource(R.string.deficiencies_tab_closed)}  ${state.closed.size}") },
-                )
-            }
+            FilterPair(
+                openLabel = "${stringResource(R.string.deficiencies_tab_open)}  ${state.open.size}",
+                closedLabel = "${stringResource(R.string.deficiencies_tab_closed)}  ${state.closed.size}",
+                selected = tab,
+                onSelect = { tab = it },
+            )
             val rows = if (tab == 0) state.open else state.closed
             when {
                 rows.isEmpty() && tab == 0 -> EmptyState(
@@ -132,7 +130,10 @@ fun DeficienciesScreen(
                     body = stringResource(R.string.deficiencies_empty_closed),
                 )
 
-                else -> LazyColumn(modifier = Modifier.fillMaxSize()) {
+                else -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = Dimens.FabClearance),
+                ) {
                     items(rows, key = { it.deficiency.id }) { row ->
                         DeficiencyListRow(row = row, onClick = { editing = row.deficiency.id })
                         HorizontalDivider()
@@ -178,6 +179,25 @@ fun DeficienciesScreen(
     }
 }
 
+/** Open or closed: a filter on one list, so chips — the page tabs above are for moving between lists. */
+@Composable
+private fun FilterPair(openLabel: String, closedLabel: String, selected: Int, onSelect: (Int) -> Unit) {
+    Row(
+        modifier = Modifier.padding(horizontal = Dimens.SpacingM, vertical = Dimens.SpacingS),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingS),
+    ) {
+        listOf(openLabel, closedLabel).forEachIndexed { index, label ->
+            FilterChip(
+                selected = selected == index,
+                onClick = { onSelect(index) },
+                label = { Text(label) },
+                shape = RoundedCornerShape(Dimens.ChipCorner),
+                modifier = Modifier.heightIn(min = Dimens.TouchTargetMin),
+            )
+        }
+    }
+}
+
 /** One finding on the shared row: severity dot or symbol, the finding, the two status chips. */
 @Composable
 private fun DeficiencyListRow(row: DeficiencyRow, onClick: () -> Unit) {
@@ -192,6 +212,7 @@ private fun DeficiencyListRow(row: DeficiencyRow, onClick: () -> Unit) {
         title = deficiency.title,
         subtitle = meta,
         onClick = onClick,
+        spine = ConditionColors.of(deficiency.severity),
         leading = {
             val symbolKey = row.symbolKey
             if (symbolKey != null) {
@@ -411,6 +432,7 @@ private fun Severity.asGrade(): ConditionGrade = when (this) {
     Severity.CRITICAL_DETAINABLE -> ConditionGrade.OUT_OF_SERVICE
 }
 
+private const val CLOSED_TAB = 1
 private val EditorMaxHeight = 460.dp
 private val SymbolSize = 40.dp
 private val SeverityDotSize = 16.dp

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.deckwatch.core.designsystem.symbols.MediaColor
 import com.deckwatch.core.designsystem.symbols.SymbolLibrary
 import com.deckwatch.core.designsystem.theme.DeckWatchTheme
+import com.deckwatch.core.designsystem.theme.isBridgeTheme
 
 /**
  * One symbol on its signage ground — the rounded square used everywhere a
@@ -37,7 +39,12 @@ fun SymbolTile(
     contentDescription: String? = null,
     shape: Shape = SymbolTileDefaults.shapeFor(size),
 ) {
-    val ground = mediaColor ?: SymbolLibrary.groundColor(symbolKey)
+    val bridge = isBridgeTheme()
+    val scheme = MaterialTheme.colorScheme
+    val signage = mediaColor ?: SymbolLibrary.groundColor(symbolKey)
+    // A white pictogram on signage green is the brightest thing on the screen and the worst possible
+    // hue for a dark-adapted eye. On the bridge the shape alone identifies the item, in red on dark.
+    val ground = if (bridge) scheme.secondaryContainer else signage
     Box(
         modifier = modifier
             .size(size)
@@ -48,7 +55,7 @@ fun SymbolTile(
         Icon(
             imageVector = SymbolLibrary.get(symbolKey),
             contentDescription = contentDescription,
-            tint = SymbolLibrary.pictogramColorOn(ground),
+            tint = if (bridge) scheme.onSurfaceVariant else SymbolLibrary.pictogramColorOn(ground),
             modifier = Modifier.size(size * SymbolTileDefaults.PictogramRatio),
         )
     }

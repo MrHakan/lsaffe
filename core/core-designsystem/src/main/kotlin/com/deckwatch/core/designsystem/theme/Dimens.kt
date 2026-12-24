@@ -1,5 +1,7 @@
 package com.deckwatch.core.designsystem.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -16,14 +18,18 @@ object Dimens {
     val SpacingM = 12.dp
     val SpacingL = 16.dp
     val SpacingXl = 24.dp
-    val CardCorner = 12.dp
-    val ChipCorner = 8.dp
+    val CardCorner = 10.dp
+    val ChipCorner = 6.dp
+    val ButtonCorner = 8.dp
 
     /**
-     * Width of the status spine. Four is the narrowest bar that still reads as a colour rather
+     * Width of the status spine. Five is the narrowest bar that still reads as a colour rather
      * than as a line at arm's length, and it costs the row almost nothing.
      */
-    val SpineWidth = 4.dp
+    val SpineWidth = 5.dp
+
+    /** Space under a list so its last row scrolls clear of a floating button. */
+    val FabClearance = 96.dp
 
     /** A tag plate's corner: tighter than a card, because a plate is a stamped thing. */
     val PlateCorner = 3.dp
@@ -37,6 +43,18 @@ object Dimens {
         ListDensity.COMFORTABLE -> ListRowComfortable
     }
 }
+
+/**
+ * Corners tight enough to read as a printed sheet or an engraved plate. Material's defaults run to
+ * 28 dp on a dialog, which is a consumer app's shape and costs a phone-width form its corners.
+ */
+internal val DeckWatchShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(6.dp),
+    medium = RoundedCornerShape(10.dp),
+    large = RoundedCornerShape(12.dp),
+    extraLarge = RoundedCornerShape(16.dp),
+)
 
 /**
  * The list density in force, from the officer's §18 preference.

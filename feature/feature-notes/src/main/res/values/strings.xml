@@ -11,7 +11,7 @@
     <string name="notes_disclaimer_collapse">Collapse the disclaimer</string>
 
     <!-- Home -->
-    <string name="notes_search_hint">Search rules, equipment or my notes</string>
+    <string name="notes_search_hint">Search rules, equipment, notes</string>
     <string name="notes_search_clear">Clear search</string>
     <string name="notes_search_results">%1$d matching cards</string>
     <string name="notes_search_none_title">Nothing found</string>
@@ -35,21 +35,21 @@
     <string name="notes_section_isgott_desc">Tanker and terminal safety: ship/shore checklist, enclosed spaces, hot work, inert gas</string>
     <string name="notes_section_iamsar">IAMSAR</string>
     <string name="notes_section_iamsar_desc">Volume III, carried under SOLAS V/21.2: distress response, search patterns, recovery</string>
-    <string name="notes_section_flag">FLAG</string>
+    <string name="notes_section_flag">Flag</string>
     <string name="notes_section_flag_desc">Marshall Islands, Liberia and Panama notices, and how they differ from plain SOLAS</string>
-    <string name="notes_section_class">CLASS</string>
+    <string name="notes_section_class">Class</string>
     <string name="notes_section_class_desc">Survey scope, IACS UR Z17 service suppliers, common PSC deficiency codes</string>
-    <string name="notes_section_my_notes">MY NOTES</string>
+    <string name="notes_section_my_notes">My notes</string>
     <string name="notes_section_my_notes_desc">Your own notes, in folders, attachable to any card</string>
     <string name="notes_section_empty">No cards in this section yet. Bundled reference content loads on first run.</string>
     <string name="notes_section_filter_hint">Filter this section</string>
 
     <!-- Card labels — §8.2 -->
-    <string name="notes_card_what">WHAT</string>
-    <string name="notes_card_how_often">HOW OFTEN</string>
-    <string name="notes_card_by_whom">BY WHOM</string>
-    <string name="notes_card_evidence">EVIDENCE</string>
-    <string name="notes_card_flag_notes">FLAG NOTES</string>
+    <string name="notes_card_what">What</string>
+    <string name="notes_card_how_often">How often</string>
+    <string name="notes_card_by_whom">By whom</string>
+    <string name="notes_card_evidence">Evidence</string>
+    <string name="notes_card_flag_notes">Flag notes</string>
     <string name="notes_card_applies_to">Applies to</string>
     <string name="notes_card_verify">Verify against the current instrument</string>
     <string name="notes_card_captured">Captured</string>
@@ -89,10 +89,10 @@
     <!-- Interval quick reference — §8.3 -->
     <string name="notes_intervals_title">Interval quick reference</string>
     <string name="notes_intervals_filter_hint">Filter by equipment or task</string>
-    <string name="notes_intervals_col_task">TASK</string>
-    <string name="notes_intervals_col_interval">INTERVAL</string>
-    <string name="notes_intervals_col_by">BY WHOM</string>
-    <string name="notes_intervals_col_flag">FLAG</string>
+    <string name="notes_intervals_col_task">Task</string>
+    <string name="notes_intervals_col_interval">Interval</string>
+    <string name="notes_intervals_col_by">By whom</string>
+    <string name="notes_intervals_col_flag">Flag</string>
     <string name="notes_intervals_divergence">Flag divergence: %1$s</string>
     <string name="notes_intervals_no_divergence">No flag divergence recorded</string>
     <string name="notes_intervals_other_tasks">Tasks not tied to a catalogue type</string>
@@ -134,6 +134,9 @@
     <string name="notes_my_open_card">Open the attached card</string>
     <string name="notes_my_delete_title">Delete this note?</string>
     <string name="notes_my_delete_body">“%1$s” will be removed from this device.</string>
+    <string name="notes_intervals_tile">How often</string>
+    <string name="notes_intervals_tile_desc">Every interval in one list</string>
+    <string name="notes_own_heading">Yours</string>
     <string name="notes_disclaimer_hide">Hide this notice</string>
     <string name="notes_disclaimer_hide_title">Hide the disclaimer strip?</string>
     <string name="notes_disclaimer_hide_message">It will stop appearing under every Notes screen. The full text stays under More → About, and nothing about the app\'s status changes: DeckWatch remains a reference aid, not an authority.</string>

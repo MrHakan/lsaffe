@@ -10,12 +10,12 @@ import com.deckwatch.core.model.PerformedBy
 import com.deckwatch.core.model.RegulationCard
 import com.deckwatch.core.model.TaskDefinition
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import javax.inject.Inject
 
 /** One line of the matrix: a task definition seen through the equipment type it applies to. */
 data class IntervalRow(
@@ -43,8 +43,10 @@ data class IntervalMatrixGroup(
 data class IntervalMatrixUiState(
     val groups: List<IntervalMatrixGroup> = emptyList(),
     val query: String = "",
+    /** True until the first read lands, so the screen can wait instead of claiming to be empty. */
+    val loading: Boolean = false,
 ) {
-    val isEmpty: Boolean get() = groups.isEmpty()
+    val isEmpty: Boolean get() = !loading && groups.isEmpty()
     val rowCount: Int get() = groups.sumOf { it.rows.size }
     val isFiltering: Boolean get() = query.isNotBlank()
 
@@ -76,7 +78,7 @@ class IntervalMatrixViewModel @Inject constructor(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(SubscriptionTimeoutMillis),
-        initialValue = IntervalMatrixUiState(),
+        initialValue = IntervalMatrixUiState(loading = true),
     )
 
     fun onQueryChange(value: String) {

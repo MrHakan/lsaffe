@@ -1,10 +1,15 @@
 package com.deckwatch.feature.report
 
+import com.deckwatch.core.model.ClassSociety
 import com.deckwatch.core.model.ConditionGrade
 import com.deckwatch.core.model.DeficiencyStatus
+import com.deckwatch.core.model.FlagState
 import com.deckwatch.core.model.PerformedBy
 import com.deckwatch.core.model.Severity
+import com.deckwatch.core.model.StatusFlag
 import com.deckwatch.core.model.TaskStatus
+import com.deckwatch.core.model.VesselType
+import com.deckwatch.feature.inspection.DueSegment
 
 /**
  * The localised chrome of a rendered report.
@@ -117,6 +122,10 @@ data class ReportLabels(
     val severityNames: Map<Severity, String> = DEFAULT_SEVERITY_NAMES,
     val deficiencyStatusNames: Map<DeficiencyStatus, String> = DEFAULT_DEFICIENCY_STATUS_NAMES,
     val performedByNames: Map<PerformedBy, String> = DEFAULT_PERFORMED_BY_NAMES,
+    val flagNames: Map<FlagState, String> = emptyMap(),
+    val vesselTypeNames: Map<VesselType, String> = emptyMap(),
+    val classNames: Map<ClassSociety, String> = emptyMap(),
+    val segmentNames: Map<DueSegment, String> = emptyMap(),
 ) {
     fun scopeName(scope: ExportScope): String = scopeNames[scope] ?: scope.name
     fun condition(grade: ConditionGrade): String = conditionNames[grade] ?: grade.name
@@ -124,6 +133,17 @@ data class ReportLabels(
     fun severity(severity: Severity): String = severityNames[severity] ?: severity.name
     fun deficiencyStatus(status: DeficiencyStatus): String = deficiencyStatusNames[status] ?: status.name
     fun performer(performedBy: PerformedBy): String = performedByNames[performedBy] ?: performedBy.name
+    fun flag(flag: FlagState): String = flagNames[flag] ?: words(flag.name)
+    fun vesselType(type: VesselType): String = vesselTypeNames[type] ?: words(type.name)
+    fun classSociety(society: ClassSociety): String = classNames[society] ?: society.name
+    fun segment(segment: DueSegment): String = segmentNames[segment] ?: words(segment.name)
+
+    /** Terms of art, so not translated — but `IN_SERVICE` is a database value, not a word. */
+    fun serviceStatus(status: StatusFlag): String = words(status.name)
+
+    /** `LANDED_ASHORE` as someone would write it: a report goes to people who have never seen the code. */
+    private fun words(name: String): String =
+        name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
 
     companion object {
         val DEFAULT_SCOPE_NAMES: Map<ExportScope, String> = mapOf(

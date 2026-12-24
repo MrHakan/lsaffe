@@ -15,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -39,6 +38,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.deckwatch.core.designsystem.components.PrimaryButton
 import com.deckwatch.core.designsystem.theme.Dimens
 import com.deckwatch.core.designsystem.theme.tagTextStyle
 import com.deckwatch.core.model.Deck
@@ -201,7 +201,7 @@ internal fun DeckEditForm(
 
         // The one primary action of the sheet: full width, 56dp, live only when the deck has a
         // name (DESIGN_OVERHAUL rule 1).
-        Button(
+        PrimaryButton(
             onClick = {
                 onSave(
                     DeckDraft(

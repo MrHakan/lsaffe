@@ -3,26 +3,20 @@ package com.deckwatch.core.designsystem.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.deckwatch.core.designsystem.theme.Dimens
-import com.deckwatch.core.designsystem.theme.plateTextStyle
 import com.deckwatch.core.designsystem.theme.tagTextStyle
 
 /**
@@ -92,41 +86,3 @@ fun TagPlate(tag: String, modifier: Modifier = Modifier) {
             .padding(horizontal = Dimens.SpacingS, vertical = Dimens.SpacingXs),
     )
 }
-
-/**
- * A section heading in the app's signage voice: uppercase, tracked, on a hairline rule.
- *
- * The app carries no bundled typeface — it is an offline app and a font file is weight for no
- * gain — so the display personality comes from treatment rather than from a bought face. Wide
- * tracking and capitals on a rule is the vernacular of deck markings and ship's plates, and it
- * separates a heading from body text at a glance without another type size.
- *
- * @param trailing optional control at the end of the rule, such as a count or an action.
- */
-@Composable
-fun PlateHeading(
-    text: String,
-    modifier: Modifier = Modifier,
-    trailing: @Composable () -> Unit = {},
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text.uppercase(),
-            style = plateTextStyle(),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(end = Dimens.SpacingS),
-        )
-        HorizontalDivider(
-            modifier = Modifier.weight(1f),
-            thickness = Dimens.Hairline,
-            color = MaterialTheme.colorScheme.outlineVariant,
-        )
-        Box(modifier = Modifier.padding(start = Dimens.SpacingS)) { trailing() }
-    }
-}
-
-/** Leading inset for content that sits beside a [StatusSpine], so text lines up down the list. */
-val SpineInset = Dimens.SpineWidth + 12.dp

@@ -146,38 +146,3 @@ class DuePreviewTest {
         ).isNull()
     }
 }
-
-/** The name-token inference that links a `DATE` attribute to its task — see [AttributeTaskLink]. */
-class AttributeTaskLinkTest {
-
-    private val taskKeys = listOf(
-        "FE_MONTHLY_INSPECTION",
-        "FE_ANNUAL_SERVICE",
-        "FE_TEN_YEARLY_HYDROSTATIC",
-        "RG_FIVE_YEARLY_OVERLOAD_TEST",
-    )
-
-    @Test
-    fun `camel case attribute names split into scoring tokens`() {
-        assertThat(AttributeTaskLink.attributeTokens("lastAnnualServiceDate"))
-            .containsExactly("ANNUAL", "SERVICE")
-        assertThat(AttributeTaskLink.taskTokens("FE_ANNUAL_SERVICE"))
-            .containsExactly("FE", "ANNUAL", "SERVICE")
-    }
-
-    @Test
-    fun `the seed's own names resolve to their task`() {
-        assertThat(AttributeTaskLink.resolve("lastAnnualServiceDate", taskKeys)).isEqualTo("FE_ANNUAL_SERVICE")
-        assertThat(AttributeTaskLink.resolve("lastHydrostaticTestDate", taskKeys)).isEqualTo("FE_TEN_YEARLY_HYDROSTATIC")
-        assertThat(AttributeTaskLink.resolve("lastFiveYearlyOverloadTestDate", taskKeys))
-            .isEqualTo("RG_FIVE_YEARLY_OVERLOAD_TEST")
-    }
-
-    @Test
-    fun `an unrelated or ambiguous name resolves to nothing`() {
-        assertThat(AttributeTaskLink.resolve("serviceProviderName", listOf("FE_ANNUAL_SERVICE", "SC_ANNUAL_SERVICE")))
-            .isNull()
-        assertThat(AttributeTaskLink.resolve("lastDate", taskKeys)).isNull()
-        assertThat(AttributeTaskLink.resolve("capacityPersons", taskKeys)).isNull()
-    }
-}

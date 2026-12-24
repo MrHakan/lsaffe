@@ -178,11 +178,11 @@
     <string name="detail_more_actions">Diğer işlemler</string>
 
     <!-- ============================================================ kural kartı etiketleri (§8.2) -->
-    <string name="reg_label_what">NE</string>
-    <string name="reg_label_how_often">HANGİ SIKLIKLA</string>
-    <string name="reg_label_by_whom">KİM YAPAR</string>
-    <string name="reg_label_evidence">KANIT</string>
-    <string name="reg_label_flag_notes">BAYRAK NOTLARI</string>
+    <string name="reg_label_what">Ne</string>
+    <string name="reg_label_how_often">Hangi sıklıkla</string>
+    <string name="reg_label_by_whom">Kim yapar</string>
+    <string name="reg_label_evidence">Kanıt</string>
+    <string name="reg_label_flag_notes">Bayrak notları</string>
     <string name="reg_label_applies_to">Kapsam</string>
     <string name="reg_label_verify">Yürürlükteki metinle doğrulayın</string>
     <string name="reg_label_captured">Alındığı tarih</string>

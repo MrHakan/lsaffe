@@ -19,6 +19,40 @@ package com.deckwatch.feature.equipment
  */
 internal object TagSuggestion {
 
+    /** A tag format resolved for one type on one deck: what comes before the number, and its width. */
+    data class Pattern(val stem: String, val width: Int) {
+        fun format(number: Int): String = stem + number.coerceAtLeast(1).toString().padStart(width, '0')
+    }
+
+    /**
+     * The officer's own numbering format from Settings — §18 — for one prefix and deck.
+     *
+     * `{PREFIX}`, `{DECK}` and a closing `{N}`…`{NNNN}` are understood, with anything else kept as
+     * typed. The number has to come last, because the next free one is found by reading the digits at
+     * the end of the tags already aboard; a format that ends in something else falls back to the
+     * standard one rather than numbering every item 01. Off-plan items drop `{DECK}` together with the
+     * separator that followed it.
+     */
+    fun pattern(format: String, defaultTagPrefix: String, deckShortCode: String?): Pattern {
+        val number = NUMBER_TOKEN.find(format)
+            ?: return Pattern(prefix(defaultTagPrefix, deckShortCode), PAD_WIDTH)
+        val deck = deckShortCode?.trim()?.uppercase().orEmpty()
+        val withDeck = if (deck.isEmpty()) {
+            format.replace(DECK_AND_SEPARATOR, "")
+        } else {
+            format.replace("{DECK}", deck)
+        }
+        val stem = withDeck
+            .replace("{PREFIX}", defaultTagPrefix.trim().ifEmpty { "EQ" })
+            .removeSuffix(number.value)
+        return Pattern(stem, width = number.value.length - BRACES)
+    }
+
+    /** `{N}` to `{NNNN}` at the very end of a format. */
+    private val NUMBER_TOKEN = Regex("""\{N{1,4}\}$""")
+    private val DECK_AND_SEPARATOR = Regex("""\{DECK\}[-_/. ]?""")
+    private const val BRACES = 2
+
     /** Minimum width of the numeric suffix. */
     private const val PAD_WIDTH = 2
 

@@ -22,6 +22,10 @@
     <!-- Üst çubuk -->
     <string name="deckview_more_actions">Diğer işlemler</string>
     <string name="deckview_manage_decks">Güverteleri yönet</string>
+    <string name="deckview_pick_deck">Çalışmak için bir güverteye dokunun. Planını açmak için tekrar dokunun.</string>
+    <string name="deckview_deleted">%1$s silindi</string>
+    <string name="deckview_deleted_unknown">Ekipman</string>
+    <string name="deckview_undo">Geri al</string>
     <string name="deckview_add_equipment">Ekipman ekle</string>
 
     <!-- §7.3 tur modu -->

@@ -73,7 +73,7 @@ object CsvExport {
                     item.typeApprovalNumber,
                     item.quantity.toString(),
                     labels.condition(item.condition),
-                    item.statusFlag.name,
+                    labels.serviceStatus(item.statusFlag),
                     item.nextDueDate?.let(Dates::formatIso),
                 )
             }

@@ -16,17 +16,16 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,13 +35,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.deckwatch.core.designsystem.components.PrimaryButton
+import com.deckwatch.core.designsystem.components.SecondaryButton
 import com.deckwatch.core.designsystem.theme.Dimens
 import com.deckwatch.feature.settings.R
 
@@ -121,7 +124,7 @@ private fun DisclaimerDialog(onAccept: () -> Unit) {
             )
         },
         confirmButton = {
-            Button(onClick = onAccept, modifier = Modifier.heightIn(min = Dimens.TouchTargetPrimary)) {
+            PrimaryButton(onClick = onAccept, modifier = Modifier.heightIn(min = Dimens.TouchTargetPrimary)) {
                 Text(stringResource(R.string.onboarding_disclaimer_accept))
             }
         },
@@ -153,30 +156,18 @@ private fun ColumnScope.PagesStage(
 
     HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth().weight(1f)) { page ->
         val content = onboardingPages[page]
-        Column(
-            modifier = Modifier.fillMaxSize().padding(Dimens.SpacingXl),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Icon(
-                imageVector = content.icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(ILLUSTRATION_SIZE),
-            )
+        Column(modifier = Modifier.fillMaxSize().padding(horizontal = Dimens.SpacingL)) {
+            ChartPanel(icon = content.icon, modifier = Modifier.fillMaxWidth().weight(1f))
             Text(
                 text = stringResource(content.titleRes),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.displaySmall,
                 modifier = Modifier.padding(top = Dimens.SpacingXl),
             )
             Text(
                 text = stringResource(content.bodyRes),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = Dimens.SpacingL),
+                modifier = Modifier.padding(top = Dimens.SpacingS, bottom = Dimens.SpacingL),
             )
         }
     }
@@ -203,9 +194,51 @@ private fun ColumnScope.PagesStage(
                 )
             }
         }
-        Button(onClick = onNext, modifier = Modifier.heightIn(min = Dimens.TouchTargetPrimary)) {
+        PrimaryButton(onClick = onNext, modifier = Modifier.heightIn(min = Dimens.TouchTargetPrimary)) {
             Text(stringResource(R.string.onboarding_next))
         }
+    }
+}
+
+/** The page's subject standing in shallow water, with the depth contours a chart would draw round it. */
+@Composable
+private fun ChartPanel(icon: ImageVector, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(Dimens.CardCorner))
+            .background(scheme.secondaryContainer)
+            .drawBehind {
+                val step = CONTOUR_STEP.toPx()
+                for (ring in CONTOUR_RINGS downTo 1) {
+                    val radius = ILLUSTRATION_SIZE.toPx() * CONTOUR_START + ring * step
+                    drawOval(
+                        color = scheme.outlineVariant,
+                        topLeft = Offset(center.x - radius * CONTOUR_STRETCH, center.y - radius),
+                        size = Size(radius * 2f * CONTOUR_STRETCH, radius * 2f),
+                        style = Stroke(width = Dimens.Hairline.toPx()),
+                    )
+                }
+                drawOval(
+                    color = scheme.surface,
+                    topLeft = Offset(
+                        center.x - ILLUSTRATION_SIZE.toPx() * CONTOUR_START * CONTOUR_STRETCH,
+                        center.y - ILLUSTRATION_SIZE.toPx() * CONTOUR_START,
+                    ),
+                    size = Size(
+                        ILLUSTRATION_SIZE.toPx() * CONTOUR_START * 2f * CONTOUR_STRETCH,
+                        ILLUSTRATION_SIZE.toPx() * CONTOUR_START * 2f,
+                    ),
+                )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = scheme.onSurface,
+            modifier = Modifier.size(ILLUSTRATION_SIZE),
+        )
     }
 }
 
@@ -222,12 +255,11 @@ private fun ChoiceStage(
     ) {
         Text(
             text = stringResource(R.string.onboarding_start_title),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.displaySmall,
         )
         Spacer(modifier = Modifier.size(Dimens.SpacingXl))
 
-        Button(
+        PrimaryButton(
             onClick = onLoadDemo,
             enabled = !installingDemo,
             modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.TouchTargetPrimary),
@@ -253,7 +285,7 @@ private fun ChoiceStage(
             modifier = Modifier.padding(top = Dimens.SpacingXs, bottom = Dimens.SpacingXl),
         )
 
-        OutlinedButton(
+        SecondaryButton(
             onClick = onCreateVessel,
             enabled = !installingDemo,
             modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.TouchTargetPrimary),
@@ -292,7 +324,11 @@ private val onboardingPages = listOf(
     ),
 )
 
-private val ILLUSTRATION_SIZE = 96.dp
+private val ILLUSTRATION_SIZE = 84.dp
+private val CONTOUR_STEP = 26.dp
+private const val CONTOUR_RINGS = 6
+private const val CONTOUR_START = 0.95f
+private const val CONTOUR_STRETCH = 1.18f
 private val DOT_SELECTED = 10.dp
 private val DOT_PLAIN = 8.dp
 private val PROGRESS_SIZE = 20.dp

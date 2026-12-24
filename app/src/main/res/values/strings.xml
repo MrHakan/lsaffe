@@ -3,10 +3,18 @@
     <string name="app_name" translatable="false">DeckWatch</string>
 
     <!-- Bottom navigation — §5. -->
+    <string name="tab_today">Today</string>
     <string name="tab_notes">Notes</string>
     <string name="tab_vessel">Vessel</string>
-    <string name="tab_due">Due</string>
+    <string name="tab_work">Work</string>
     <string name="tab_more">More</string>
+
+    <!-- Theme switch — §14 -->
+    <string name="theme_switch">Change theme</string>
+    <string name="theme_current">In use</string>
+    <string name="theme_day">Day</string>
+    <string name="theme_night">Night</string>
+    <string name="theme_bridge">Bridge (red, for night watch)</string>
 
     <string name="export_failed">The report could not be generated</string>
 

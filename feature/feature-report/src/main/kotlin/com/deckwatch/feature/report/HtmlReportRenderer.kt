@@ -105,9 +105,9 @@ class HtmlReportRenderer(
         out.append("<div class=\"particulars\">\n")
         particular(out, l.imo, imo)
         particular(out, l.callSign, vessel?.callSign)
-        particular(out, l.flag, vessel?.let { it.flagOtherName ?: it.flag.name })
-        particular(out, l.classSociety, vessel?.classSociety?.name)
-        particular(out, l.vesselTypeLabel, vessel?.vesselType?.name)
+        particular(out, l.flag, vessel?.let { it.flagOtherName ?: l.flag(it.flag) })
+        particular(out, l.classSociety, vessel?.classSociety?.let(l::classSociety))
+        particular(out, l.vesselTypeLabel, vessel?.vesselType?.let(l::vesselType))
         particular(out, l.grossTonnage, vessel?.grossTonnage?.toString())
         particular(out, l.certExpiry, vessel?.safetyEquipmentCertExpiry?.let(Dates::formatIso))
         particular(out, l.generated, formatMillis(doc.payload.generatedAtMillis))
@@ -249,7 +249,7 @@ class HtmlReportRenderer(
                 out.append("<p>").append(l.empty.esc()).append("</p>\n")
                 return@section
             }
-            out.append("<table>\n<thead><tr>")
+            out.append("<div class=\"scroll\"><table>\n<thead><tr>")
             headings(
                 out,
                 l.colTag, l.colName, l.colType, l.colDeck, l.colZone, l.colLocation,
@@ -270,11 +270,11 @@ class HtmlReportRenderer(
                 cell(out, item.serialNumber, mono = true)
                 out.append("<td class=\"num\">").append(item.quantity.toString()).append("</td>")
                 conditionCell(out, doc, item.condition)
-                cell(out, item.statusFlag.name.replace('_', ' '))
+                cell(out, l.serviceStatus(item.statusFlag))
                 cell(out, item.nextDueDate?.let(Dates::formatIso))
                 out.append("</tr>\n")
             }
-            out.append("</tbody>\n</table>\n")
+            out.append("</tbody>\n</table></div>\n")
         }
     }
 
@@ -348,7 +348,7 @@ class HtmlReportRenderer(
         if (items.isEmpty()) {
             out.append("<p>").append(l.empty.esc()).append("</p>\n")
         } else {
-            out.append("<table>\n<thead><tr>")
+            out.append("<div class=\"scroll\"><table>\n<thead><tr>")
             headings(out, l.colNo, l.colTag, l.colType, l.colLocation, l.colCondition, l.colNextDue)
             out.append("</tr></thead>\n<tbody>\n")
             items.forEachIndexed { index, item ->
@@ -361,7 +361,7 @@ class HtmlReportRenderer(
                 cell(out, item.nextDueDate?.let(Dates::formatIso))
                 out.append("</tr>\n")
             }
-            out.append("</tbody>\n</table>\n")
+            out.append("</tbody>\n</table></div>\n")
         }
         out.append("</div>\n</div>\n</section>\n")
     }
@@ -443,7 +443,7 @@ class HtmlReportRenderer(
                 return@section
             }
             out.append("<p class=\"meta\">")
-                .append(l.segmentLabel.esc()).append(": <b>").append(request.segment.name.esc())
+                .append(l.segmentLabel.esc()).append(": <b>").append(l.segment(request.segment).esc())
                 .append("</b> &middot; ").append(l.generated.esc()).append(": ")
                 .append(Dates.formatIso(request.generatedOnEpochDay).esc())
             request.surveyCertExpiry?.let {
@@ -452,7 +452,7 @@ class HtmlReportRenderer(
             }
             out.append("</p>\n")
 
-            out.append("<table>\n<thead><tr>")
+            out.append("<div class=\"scroll\"><table>\n<thead><tr>")
             headings(out, l.colTag, l.colDeck, l.colTask, l.colDue, l.colDays, l.colBy, l.colStatus)
             out.append("</tr></thead>\n<tbody>\n")
             for (line in request.lines) {
@@ -471,7 +471,7 @@ class HtmlReportRenderer(
             out.append("</tbody>\n")
             out.append("<tfoot><tr><td colspan=\"7\">").append(l.total.esc()).append(": ")
                 .append(request.lines.size.toString()).append("</td></tr></tfoot>\n")
-            out.append("</table>\n")
+            out.append("</table></div>\n")
         }
     }
 
@@ -487,7 +487,7 @@ class HtmlReportRenderer(
                 out.append("<p>").append(l.empty.esc()).append("</p>\n")
                 return@section
             }
-            out.append("<table>\n<thead><tr>")
+            out.append("<div class=\"scroll\"><table>\n<thead><tr>")
             headings(out, l.colTag, l.colTask, l.colDue, l.colDays, l.colStatus)
             out.append("</tr></thead>\n<tbody>\n")
             for (instance in open) {
@@ -504,7 +504,7 @@ class HtmlReportRenderer(
                 statusCell(out, doc, instance.status)
                 out.append("</tr>\n")
             }
-            out.append("</tbody>\n</table>\n")
+            out.append("</tbody>\n</table></div>\n")
         }
     }
 
@@ -544,7 +544,7 @@ class HtmlReportRenderer(
             if (items.isEmpty()) {
                 out.append("<p>").append(l.empty.esc()).append("</p>\n")
             } else {
-                out.append("<table>\n<thead><tr>")
+                out.append("<div class=\"scroll\"><table>\n<thead><tr>")
                 headings(out, l.colTag, l.colDeck, l.colCondition, l.colChecked, l.colRemark)
                 out.append("</tr></thead>\n<tbody>\n")
                 for (item in items) {
@@ -563,7 +563,7 @@ class HtmlReportRenderer(
                     out.append("</td>")
                     out.append("</tr>\n")
                 }
-                out.append("</tbody>\n</table>\n")
+                out.append("</tbody>\n</table></div>\n")
             }
             appendSignatureBlock(out, doc)
         }
@@ -612,7 +612,7 @@ class HtmlReportRenderer(
                     .append(severityHex(deficiency.severity)).append("\">\n")
                 out.append("<h3>").append(deficiency.title.esc()).append("</h3>\n")
                 out.append("<div class=\"meta\">")
-                    .append("<span class=\"chip\" style=\"background:").append(severityHex(deficiency.severity))
+                    .append("<span class=\"chip\" style=\"--c:").append(severityHex(deficiency.severity))
                     .append("\">").append(l.severity(deficiency.severity).esc()).append("</span> ")
                     .append(l.deficiencyStatus(deficiency.status).esc())
                     .append(" &middot; ").append(l.colRaised.esc()).append(' ')
@@ -663,7 +663,7 @@ class HtmlReportRenderer(
                 out.append("<p>").append(l.empty.esc()).append("</p>\n")
                 return@section
             }
-            out.append("<table>\n<thead><tr>")
+            out.append("<div class=\"scroll\"><table>\n<thead><tr>")
             headings(out, l.colTitle, l.colStarted, l.colCompleted, l.colPerformedBy, l.colItems, l.colFindings)
             out.append("</tr></thead>\n<tbody>\n")
             for (round in rounds.sortedByDescending { it.startedAt }) {
@@ -678,7 +678,7 @@ class HtmlReportRenderer(
                 out.append("<td class=\"num\">").append(round.deficiencyCount.toString()).append("</td>")
                 out.append("</tr>\n")
             }
-            out.append("</tbody>\n</table>\n")
+            out.append("</tbody>\n</table></div>\n")
         }
     }
 
@@ -690,13 +690,13 @@ class HtmlReportRenderer(
                 out.append("<p>").append(l.empty.esc()).append("</p>\n")
                 return@section
             }
-            out.append("<table>\n<tbody>\n")
+            out.append("<div class=\"scroll\"><table>\n<tbody>\n")
             row(out, l.certExpiry, vessel.safetyEquipmentCertExpiry?.let(Dates::formatIso))
             row(out, l.lastAnnualSurvey, vessel.lastAnnualSurveyDate?.let(Dates::formatIso))
             row(out, l.nextDrydock, vessel.nextDrydockDate?.let(Dates::formatIso))
-            row(out, l.flag, vessel.flagOtherName ?: vessel.flag.name)
-            row(out, l.classSociety, vessel.classSociety?.name)
-            out.append("</tbody>\n</table>\n")
+            row(out, l.flag, vessel.flagOtherName ?: l.flag(vessel.flag))
+            row(out, l.classSociety, vessel.classSociety?.let(l::classSociety))
+            out.append("</tbody>\n</table></div>\n")
         }
     }
 
@@ -738,7 +738,7 @@ class HtmlReportRenderer(
     }
 
     private fun conditionCell(out: StringBuilder, doc: ReportDocument, grade: ConditionGrade) {
-        out.append("<td><span class=\"chip\" style=\"background:")
+        out.append("<td><span class=\"chip\" style=\"--c:")
             .append(MarkerPalette.conditionHex(grade)).append("\">")
             .append(doc.labels.condition(grade).esc()).append("</span></td>")
     }
@@ -751,7 +751,7 @@ class HtmlReportRenderer(
             TaskStatus.SKIPPED -> "#E5661B"
             else -> MarkerPalette.SLATE
         }
-        out.append("<td><span class=\"chip\" style=\"background:").append(colour).append("\">")
+        out.append("<td><span class=\"chip\" style=\"--c:").append(colour).append("\">")
             .append(doc.labels.taskStatus(status).esc()).append("</span></td>")
     }
 

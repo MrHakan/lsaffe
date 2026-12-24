@@ -22,6 +22,10 @@
     <!-- Top bar -->
     <string name="deckview_more_actions">More actions</string>
     <string name="deckview_manage_decks">Manage decks</string>
+    <string name="deckview_pick_deck">Tap a deck to work on it. Tap it again to open its plan.</string>
+    <string name="deckview_deleted">%1$s deleted</string>
+    <string name="deckview_deleted_unknown">Equipment</string>
+    <string name="deckview_undo">Undo</string>
     <string name="deckview_add_equipment">Add equipment</string>
 
     <!-- §7.3 sweep mode -->

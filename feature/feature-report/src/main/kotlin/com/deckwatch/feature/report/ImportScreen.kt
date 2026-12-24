@@ -15,12 +15,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FileOpen
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +35,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.deckwatch.core.designsystem.components.ConfirmDialog
 import com.deckwatch.core.designsystem.components.DeckWatchTopBar
 import com.deckwatch.core.designsystem.components.EmptyState
+import com.deckwatch.core.designsystem.components.PrimaryButton
+import com.deckwatch.core.designsystem.components.SecondaryButton
 import com.deckwatch.core.designsystem.components.SectionHeader
 import com.deckwatch.core.designsystem.components.StatusChip
 import com.deckwatch.core.designsystem.theme.ConditionColors
@@ -135,7 +135,7 @@ private fun FailureBlock(message: String, detail: String, onPickAgain: () -> Uni
                 modifier = Modifier.padding(top = Dimens.SpacingS),
             )
         }
-        OutlinedButton(
+        SecondaryButton(
             onClick = onPickAgain,
             modifier = Modifier
                 .padding(top = Dimens.SpacingL)
@@ -226,7 +226,7 @@ private fun PreviewBlock(
         }
 
         // One primary action — DESIGN_OVERHAUL rule 1. Until it is pressed, nothing is written.
-        Button(
+        PrimaryButton(
             onClick = { confirming = true },
             modifier = Modifier
                 .fillMaxWidth()
@@ -249,7 +249,7 @@ private fun ApplyAllRow(onResolveAll: (ConflictResolution) -> Unit) {
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingS)) {
             for (resolution in ConflictResolution.entries) {
-                OutlinedButton(
+                SecondaryButton(
                     onClick = { onResolveAll(resolution) },
                     modifier = Modifier.heightIn(min = CHIP_HEIGHT),
                 ) {
@@ -336,7 +336,7 @@ private fun OutcomeBlock(outcome: ImportOutcome, onPickAgain: () -> Unit) {
                 modifier = Modifier.padding(top = Dimens.SpacingS),
             )
         }
-        OutlinedButton(
+        SecondaryButton(
             onClick = onPickAgain,
             modifier = Modifier
                 .padding(top = Dimens.SpacingL)

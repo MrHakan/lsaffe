@@ -190,12 +190,12 @@
         "fullyLoadedMassKg": 6100.0
       },
       "dateAttributesDaysAgo": {
-        "lastAnnualExamDate": 268,
+        "lastAnnualExamDate": 468,
         "lastFiveYearlyOverloadTestDate": 1362,
         "lastMovedFromStowedDate": 22,
         "inventoryCompleteDate": 22
       },
-      "nextDueDaysAhead": -13,
+      "nextDueDaysAhead": -103,
       "nextDueTaskKey": "SC_ANNUAL_THOROUGH_EXAM",
       "notes": "Annual thorough examination overdue — provider booked for Rotterdam."
     },
@@ -260,11 +260,11 @@
         "releaseGearMakerType": "Neptune NLR-60"
       },
       "dateAttributesDaysAgo": {
-        "lastAnnualExamDate": 268,
+        "lastAnnualExamDate": 468,
         "lastOverhaulDate": 1362,
         "lastFiveYearlyOverloadTestDate": 1362
       },
-      "nextDueDaysAhead": -13,
+      "nextDueDaysAhead": -103,
       "nextDueTaskKey": "SC_ANNUAL_THOROUGH_EXAM",
       "notes": "Aft hook reset indicator stiff — see open deficiency."
     },
@@ -745,9 +745,9 @@
         "servicingCertificateNumber": "VLS-R-74113"
       },
       "dateAttributesDaysAgo": {
-        "lastServiceDate": 395
+        "lastServiceDate": 485
       },
-      "nextDueDaysAhead": -30,
+      "nextDueDaysAhead": -120,
       "nextDueTaskKey": "LR_ANNUAL_SERVICING",
       "notes": "Forward raft servicing overdue — station booked next port."
     },
@@ -1587,7 +1587,7 @@
         "manufactureDate": 2320,
         "lastHydrostaticTestDate": 2320
       },
-      "nextDueDaysAhead": -24,
+      "nextDueDaysAhead": -33,
       "nextDueTaskKey": "FE_ANNUAL_SERVICE",
       "notes": "Annual service overdue."
     },
@@ -3163,7 +3163,7 @@
         "minimumChargePercent": 95.0
       },
       "dateAttributesDaysAgo": {
-        "lastContentCheckDate": 620,
+        "lastContentCheckDate": 820,
         "lastHydrostaticSamplingDate": 1400,
         "lastHoseReplacementDate": 2740,
         "lastAlarmTestDate": 90

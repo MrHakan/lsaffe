@@ -8,6 +8,7 @@ import com.deckwatch.core.model.FlagState
 import com.deckwatch.core.model.ListDensity
 import com.deckwatch.core.model.ThemeMode
 import com.google.common.truth.Truth.assertThat
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -20,7 +21,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
 
 /**
  * Plain JVM tests — no Robolectric. The Preferences DataStore is built over a real file in a
@@ -72,7 +72,7 @@ class UserPreferencesRepositoryTest {
         assertThat(prefs.defaultFlag).isEqualTo(FlagState.OTHER)
         assertThat(prefs.isoAngleDeg).isEqualTo(30f)
         assertThat(prefs.gridSnapEnabled).isFalse()
-        assertThat(prefs.tagNumberFormat).isEqualTo("{PREFIX}-{DECK}-{NNN}")
+        assertThat(prefs.tagNumberFormat).isEqualTo("{PREFIX}-{DECK}-{NN}")
         assertThat(prefs.photoQuality).isEqualTo(PhotoQuality.MEDIUM)
         assertThat(prefs.metricUnits).isTrue()
         assertThat(prefs.firstDayOfWeek).isEqualTo(1)
@@ -173,7 +173,7 @@ class UserPreferencesRepositoryTest {
         repository.setPhotoQuality("ULTRA")
 
         val prefs = repository.get()
-        assertThat(prefs.tagNumberFormat).isEqualTo("{PREFIX}-{DECK}-{NNN}")
+        assertThat(prefs.tagNumberFormat).isEqualTo("{PREFIX}-{DECK}-{NN}")
         assertThat(prefs.photoQuality).isEqualTo(PhotoQuality.MEDIUM)
     }
 

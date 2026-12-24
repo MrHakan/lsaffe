@@ -19,13 +19,14 @@ internal object ReportAssets {
      */
     val CSS: String = """
         :root {
-          --ink: #10151f;
-          --ink-soft: #47526a;
-          --rule: #c9ced8;
-          --rule-soft: #e4e7ec;
+          --ink: #0b1f2e;
+          --ink-soft: #354b5b;
+          --rule: #b7ccd8;
+          --rule-soft: #d9e8f0;
           --ground: #ffffff;
-          --ground-alt: #f4f5f7;
-          --accent: #1c2536;
+          --ground-alt: #f1f6f9;
+          --shallow: #e6eff4;
+          --accent: #9c1364;
           --good: #1B873F;
           --acceptable: #6FA82C;
           --monitor: #E8A317;
@@ -39,7 +40,7 @@ internal object ReportAssets {
           margin: 0;
           background: var(--ground-alt);
           color: var(--ink);
-          font: 14px/1.45 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+          font: 14px/1.45 Barlow, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
         }
         #report {
           max-width: 1000px;
@@ -47,64 +48,73 @@ internal object ReportAssets {
           padding: 24px 20px 64px;
           background: var(--ground);
         }
-        h1, h2, h3 { margin: 0 0 6px; font-weight: 600; line-height: 1.2; }
-        h1 { font-size: 22px; letter-spacing: 0.01em; }
-        h2 { font-size: 16px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
+        h1, h2, h3 { margin: 0 0 6px; font-weight: 700; line-height: 1.2; }
+        h1, h2, header.doc .vessel, .stat .n {
+          font-family: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif;
+        }
+        h1 { font-size: 24px; }
+        h2 { font-size: 20px; color: var(--ink); }
         h3 { font-size: 14px; }
         p { margin: 0 0 8px; }
         a { color: var(--accent); }
         .mono { font-family: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, "Liberation Mono", monospace; }
+        td.mono { white-space: nowrap; }
 
         header.doc {
-          border-top: 4px solid var(--accent);
-          border-bottom: 1px solid var(--rule);
+          border-top: 5px solid var(--ink);
+          border-bottom: 1px solid var(--ink);
           padding: 14px 0 12px;
           margin-bottom: 16px;
         }
         header.doc .type {
-          font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--ink-soft);
+          font-size: 13px; font-weight: 600; color: var(--ink-soft);
         }
-        header.doc .vessel { font-size: 24px; font-weight: 700; margin: 2px 0 6px; }
+        header.doc .vessel { font-size: 34px; font-weight: 700; line-height: 1.1; margin: 2px 0 8px; }
         .particulars { display: flex; flex-wrap: wrap; gap: 4px 24px; font-size: 12px; color: var(--ink-soft); }
         .particulars span b { color: var(--ink); font-weight: 600; }
 
         .summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
         .stat {
-          border: 1px solid var(--rule-soft); border-left-width: 4px; border-radius: 4px;
-          padding: 6px 10px; min-width: 96px; background: var(--ground);
+          border: 1px solid var(--rule); border-left-width: 6px; border-radius: 6px;
+          padding: 6px 12px; min-width: 96px; background: var(--ground);
         }
-        .stat .n { font-size: 18px; font-weight: 700; line-height: 1.1; }
-        .stat .l { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+        .stat .n { font-size: 26px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+        .stat .l { font-size: 12px; color: var(--ink-soft); }
 
         section.block { margin: 0 0 22px; }
         section.block > h2 { border-bottom: 1px solid var(--rule-soft); padding-bottom: 4px; margin-bottom: 10px; }
 
+        /* A phone scrolls the table, not the page. */
+        .scroll { overflow-x: auto; }
         table { border-collapse: collapse; width: 100%; font-size: 12px; }
         thead { display: table-header-group; }
         tfoot { display: table-footer-group; }
         tr { break-inside: avoid; page-break-inside: avoid; }
         th, td { border-bottom: 1px solid var(--rule-soft); padding: 5px 6px; text-align: left; vertical-align: top; }
         th {
-          border-bottom: 1px solid var(--rule); font-size: 10px; text-transform: uppercase;
-          letter-spacing: 0.07em; color: var(--ink-soft); background: var(--ground-alt);
+          border-bottom: 1px solid var(--ink-soft); font-size: 11px; font-weight: 600;
+          color: var(--ink-soft); background: var(--shallow);
         }
         td.num, th.num { text-align: right; white-space: nowrap; }
-        tbody tr:nth-child(even) td { background: #fbfbfc; }
+        tbody tr:nth-child(even) td { background: #f8fbfc; }
 
+        /* The colour is a thick left border and the words are ink. White words on a coloured ground
+           disappeared from paper altogether: browsers do not print backgrounds unless told to. */
         .chip {
-          display: inline-block; border-radius: 4px; padding: 1px 6px; font-size: 10px;
-          font-weight: 600; letter-spacing: 0.03em; color: #ffffff; white-space: nowrap;
+          display: inline-block; border: 1px solid var(--rule); border-left: 7px solid var(--c, var(--rule));
+          border-radius: 4px; padding: 1px 7px 1px 6px; font-size: 11px;
+          font-weight: 600; color: var(--ink); background: var(--ground); white-space: nowrap;
         }
-        .chip.hollow { background: transparent !important; color: var(--ink-soft); border: 1px solid var(--rule); }
+        .chip.hollow { border-left-color: var(--rule); color: var(--ink-soft); }
 
         .plan { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; break-inside: avoid; }
-        .plan figure { margin: 0; flex: 0 0 auto; }
+        .plan figure { margin: 0; flex: 0 1 auto; max-width: 100%; }
         .plan figcaption { font-size: 11px; color: var(--ink-soft); margin-top: 4px; }
-        svg.deckplan { background: var(--ground); border: 1px solid var(--rule-soft); border-radius: 4px; }
-        svg.deckplan .hull { fill: #eef0f4; stroke: #47526a; stroke-width: 2; }
+        svg.deckplan { display: block; max-width: 100%; height: auto; background: var(--shallow); border: 1px solid var(--rule-soft); border-radius: 4px; }
+        svg.deckplan .hull { fill: #ffffff; stroke: #0b1f2e; stroke-width: 2; }
         svg.deckplan .zone { fill-opacity: 0.18; stroke-opacity: 0.55; stroke-width: 1; }
         svg.deckplan text.mk { font: 600 11px sans-serif; fill: #ffffff; }
-        svg.deckplan text.mkdark { font: 600 11px sans-serif; fill: #10151f; }
+        svg.deckplan text.mkdark { font: 600 11px sans-serif; fill: #0b1f2e; }
         .legend { flex: 1 1 320px; min-width: 280px; }
 
         .photos { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
@@ -122,7 +132,7 @@ internal object ReportAssets {
         .signature { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 14px; break-inside: avoid; }
         .signature div { flex: 1 1 220px; }
         .signature .rule { border-bottom: 1px solid var(--ink); height: 34px; }
-        .signature .cap { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); margin-top: 4px; }
+        .signature .cap { font-size: 11px; color: var(--ink-soft); margin-top: 4px; }
 
         footer.doc {
           margin-top: 28px; border-top: 1px solid var(--rule); padding-top: 10px;
@@ -132,12 +142,12 @@ internal object ReportAssets {
 
         .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; }
         .controls input[type="search"] {
-          flex: 1 1 220px; min-height: 34px; padding: 6px 10px; font-size: 13px;
+          flex: 1 1 220px; min-height: 44px; padding: 6px 10px; font-size: 13px;
           border: 1px solid var(--rule); border-radius: 4px; background: var(--ground); color: var(--ink);
         }
         .controls button {
-          min-height: 34px; padding: 6px 12px; font-size: 12px; cursor: pointer;
-          border: 1px solid var(--rule); border-radius: 4px; background: var(--ground); color: var(--ink);
+          min-height: 44px; padding: 6px 12px; font-size: 12px; cursor: pointer;
+          border: 1px solid var(--rule); border-radius: 6px; background: var(--ground); color: var(--ink);
         }
         .controls button[aria-selected="true"] { background: var(--accent); color: #ffffff; border-color: var(--accent); }
         .controls .count { font-size: 11px; color: var(--ink-soft); }
@@ -145,7 +155,13 @@ internal object ReportAssets {
         .interactive .js-only { display: flex; }
         .hidden-row { display: none; }
 
+        @media screen and (max-width: 700px) {
+          #report { padding: 16px 14px 48px; }
+          .scroll table { min-width: 560px; }
+          .legend { min-width: 0; flex-basis: 100%; }
+        }
         @media print {
+          .scroll { overflow: visible; }
           @page { size: A4; margin: 14mm; }
           body { background: #ffffff; }
           #report { max-width: none; padding: 0; }

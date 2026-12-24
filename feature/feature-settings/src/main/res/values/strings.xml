@@ -142,7 +142,7 @@
     <string name="settings_grid_snap_desc">Dragged equipment lands on a fixed grid</string>
 
     <string name="settings_tag_format">Tag numbering</string>
-    <string name="settings_tag_format_desc">{PREFIX} type code · {DECK} deck code · {NNN} number</string>
+    <string name="settings_tag_format_desc">{PREFIX} type code · {DECK} deck code · {NN} number, last</string>
     <string name="settings_tag_format_example">Example: %1$s</string>
 
     <string name="settings_photo_quality">Photo quality</string>
@@ -188,6 +188,7 @@
 
     <string name="about_section_licence">Licence</string>
     <string name="about_licence_body">DeckWatch\'s source code is MIT-licensed. The regulatory content and the symbol artwork have their own provenance and are not covered by that licence.</string>
+    <string name="about_licence_fonts">Lettering: Barlow, © 2017 The Barlow Project Authors, and Red Hat Mono, © 2024 The Red Hat Project Authors, both under the SIL Open Font License 1.1.</string>
 
     <!-- ============================ Onboarding (§14) ============================ -->
     <string name="onboarding_skip">Skip</string>
@@ -204,14 +205,14 @@
     <string name="onboarding_2_body">Start from a plan preset, stack the decks, then drop equipment where it actually is. Tap any marker to see what is due on it.</string>
 
     <string name="onboarding_3_title">Grade with one tap</string>
-    <string name="onboarding_3_body">Five condition grades, 56 mm targets, gloves-on. Sweep a deck item by item and the round writes itself.</string>
+    <string name="onboarding_3_body">Five condition grades, with targets big enough for gloves. Walk a deck item by item and the round writes itself.</string>
 
     <string name="onboarding_4_title">One file to send anywhere</string>
     <string name="onboarding_4_body">Export a self-contained HTML report that opens by double-click, prints cleanly and can be imported back on another phone.</string>
 
     <string name="onboarding_start_title">How would you like to start?</string>
     <string name="onboarding_start_demo">Load demo vessel (MV Example)</string>
-    <string name="onboarding_start_demo_desc">Five decks and about sixty items to look around</string>
+    <string name="onboarding_start_demo_desc">Five decks and about a hundred items to look around</string>
     <string name="onboarding_start_create">Create my vessel</string>
     <string name="onboarding_start_create_desc">Enter your ship and start with an empty register</string>
     <string name="onboarding_demo_loading">Loading the demo vessel…</string>

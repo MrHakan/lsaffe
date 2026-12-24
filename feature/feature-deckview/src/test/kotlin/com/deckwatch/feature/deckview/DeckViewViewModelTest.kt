@@ -9,9 +9,11 @@ import com.deckwatch.core.datastore.UserPreferencesRepository
 import com.deckwatch.core.model.ConditionGrade
 import com.deckwatch.core.model.PlanPoint
 import com.deckwatch.core.model.PlanPreset
+import com.deckwatch.core.model.TaskStatus
 import com.deckwatch.core.testing.FakeRepositories
 import com.deckwatch.core.testing.TestData
 import com.google.common.truth.Truth.assertThat
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -25,7 +27,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
 
 /**
  * The Vessel tab's view model: render-model assembly, per-vessel mode, marker moves and the sweep
@@ -69,6 +70,7 @@ class DeckViewViewModelTest {
         vesselRepository = fakes.vessels,
         equipmentRepository = fakes.equipment,
         inspectionRepository = fakes.inspections,
+        maintenanceRepository = fakes.maintenance,
         referenceRepository = fakes.reference,
         preferences = preferences,
     ).apply {
@@ -121,24 +123,30 @@ class DeckViewViewModelTest {
     }
 
     @Test
-    fun `overdue equipment is counted against today`() = runTest {
+    fun `a deck counts what the work list calls late, not every date that has passed`() = runTest {
         seedVessel()
-        fakes.equipment.upsertEquipment(
-            TestData.equipment(
-                id = "late",
-                vesselId = "vessel-1",
-                deckId = "upper",
-                nextDueDate = TestData.referenceDay - 5,
-            ),
-        )
-        fakes.equipment.upsertEquipment(
-            TestData.equipment(
-                id = "fine",
-                vesselId = "vessel-1",
-                deckId = "upper",
-                nextDueDate = TestData.referenceDay + 5,
-            ),
-        )
+        // Both dates are five days gone. One window has shut; the other is open for two more days.
+        for ((id, windowCloses) in listOf("late" to TestData.referenceDay - 1, "in-window" to TestData.referenceDay + 2)) {
+            fakes.equipment.upsertEquipment(
+                TestData.equipment(
+                    id = id,
+                    vesselId = "vessel-1",
+                    deckId = "upper",
+                    nextDueDate = TestData.referenceDay - 5,
+                ),
+            )
+            fakes.maintenance.upsertInstances(
+                listOf(
+                    TestData.taskInstance(
+                        id = "job-$id",
+                        equipmentId = id,
+                        dueDate = TestData.referenceDay - 5,
+                        windowCloses = windowCloses,
+                        status = TaskStatus.DUE_SOON,
+                    ),
+                ),
+            )
+        }
 
         viewModel().uiState.test {
             val state = awaitLoaded()

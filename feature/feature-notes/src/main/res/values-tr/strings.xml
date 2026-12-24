@@ -13,7 +13,7 @@
     <string name="notes_disclaimer_collapse">Metni daralt</string>
 
     <!-- Ana ekran -->
-    <string name="notes_search_hint">Mevzuat, ekipman veya notlarımda ara</string>
+    <string name="notes_search_hint">Kural, ekipman, not ara</string>
     <string name="notes_search_clear">Aramayı temizle</string>
     <string name="notes_search_results">%1$d eşleşen kart</string>
     <string name="notes_search_none_title">Sonuç yok</string>
@@ -37,21 +37,21 @@
     <string name="notes_section_isgott_desc">Tanker ve terminal emniyeti: gemi/sahil kontrol listesi, kapalı mahaller, sıcak iş, inert gaz</string>
     <string name="notes_section_iamsar">IAMSAR</string>
     <string name="notes_section_iamsar_desc">SOLAS V/21.2 uyarınca gemide bulunan Cilt III: tehlike yanıtı, arama paternleri, kurtarma</string>
-    <string name="notes_section_flag">BAYRAK</string>
+    <string name="notes_section_flag">Bayrak</string>
     <string name="notes_section_flag_desc">Marshall Adaları, Liberya ve Panama sirkülerleri ve bunların SOLAS\'tan farkları</string>
-    <string name="notes_section_class">KLAS</string>
+    <string name="notes_section_class">Klas</string>
     <string name="notes_section_class_desc">Sörvey kapsamı, IACS UR Z17 servis sağlayıcıları, sık görülen PSC eksiklik kodları</string>
-    <string name="notes_section_my_notes">NOTLARIM</string>
+    <string name="notes_section_my_notes">Notlarım</string>
     <string name="notes_section_my_notes_desc">Kendi notlarınız; klasörlenir, herhangi bir karta iliştirilebilir</string>
     <string name="notes_section_empty">Bu bölümde henüz kart yok. Paket referans içeriği ilk açılışta yüklenir.</string>
     <string name="notes_section_filter_hint">Bu bölümde filtrele</string>
 
     <!-- Kart etiketleri — §8.2 -->
-    <string name="notes_card_what">NE YAPILIR</string>
-    <string name="notes_card_how_often">PERİYOT</string>
-    <string name="notes_card_by_whom">KİM YAPAR</string>
-    <string name="notes_card_evidence">KANIT</string>
-    <string name="notes_card_flag_notes">BAYRAK NOTLARI</string>
+    <string name="notes_card_what">Ne yapılır</string>
+    <string name="notes_card_how_often">Periyot</string>
+    <string name="notes_card_by_whom">Kim yapar</string>
+    <string name="notes_card_evidence">Kanıt</string>
+    <string name="notes_card_flag_notes">Bayrak notları</string>
     <string name="notes_card_applies_to">Kapsadığı ekipman</string>
     <string name="notes_card_verify">Yürürlükteki metinle doğrulayın</string>
     <string name="notes_card_captured">Alındığı tarih</string>
@@ -91,10 +91,10 @@
     <!-- Periyot hızlı başvuru — §8.3 -->
     <string name="notes_intervals_title">Periyot hızlı başvuru</string>
     <string name="notes_intervals_filter_hint">Ekipman veya göreve göre filtrele</string>
-    <string name="notes_intervals_col_task">GÖREV</string>
-    <string name="notes_intervals_col_interval">PERİYOT</string>
-    <string name="notes_intervals_col_by">KİM YAPAR</string>
-    <string name="notes_intervals_col_flag">BAYRAK</string>
+    <string name="notes_intervals_col_task">Görev</string>
+    <string name="notes_intervals_col_interval">Periyot</string>
+    <string name="notes_intervals_col_by">Kim yapar</string>
+    <string name="notes_intervals_col_flag">Bayrak</string>
     <string name="notes_intervals_divergence">Bayrak farkı: %1$s</string>
     <string name="notes_intervals_no_divergence">Kayıtlı bayrak farkı yok</string>
     <string name="notes_intervals_other_tasks">Katalog tipine bağlı olmayan görevler</string>
@@ -136,9 +136,12 @@
     <string name="notes_my_open_card">İlişkili kartı aç</string>
     <string name="notes_my_delete_title">Bu not silinsin mi?</string>
     <string name="notes_my_delete_body">“%1$s” bu cihazdan kaldırılacak.</string>
+    <string name="notes_intervals_tile">Ne sıklıkla</string>
+    <string name="notes_intervals_tile_desc">Bütün periyotlar tek listede</string>
+    <string name="notes_own_heading">Size ait</string>
     <string name="notes_disclaimer_hide">Bu uyarıyı gizle</string>
     <string name="notes_disclaimer_hide_title">Uyarı şeridi gizlensin mi?</string>
-    <string name="notes_disclaimer_hide_message">Her Notlar ekranının altında görünmeyi bırakır. Tam metin Daha Fazla → Hakkında altında kalır ve uygulamanın statüsü değişmez: DeckWatch bir referans yardımcısıdır, resmî belge değildir.</string>
+    <string name="notes_disclaimer_hide_message">Her Notlar ekranının altında görünmeyi bırakır. Tam metin Diğer → Hakkında altında kalır ve uygulamanın statüsü değişmez: DeckWatch bir referans yardımcısıdır, resmî belge değildir.</string>
     <string name="notes_disclaimer_hide_confirm">Gizle</string>
     <string name="notes_disclaimer_hide_cancel">Görünmeye devam etsin</string>
 
